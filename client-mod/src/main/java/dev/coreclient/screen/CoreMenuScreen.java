@@ -13,8 +13,8 @@ import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 
 /**
- * The Core main menu. The first time it opens: the four shards fly in and lock together,
- * the star in the middle pops in with the theme color, the logo zooms in, the CORE text
+ * The Core main menu. The first time it opens: the three pieces fly in and lock together,
+ * the triangle core pops in with the theme color, the logo zooms in, the CORE text
  * fades in, then the buttons rise. Coming back to the menu later only plays a short fade.
  */
 public class CoreMenuScreen extends UiScreen {
@@ -86,8 +86,8 @@ public class CoreMenuScreen extends UiScreen {
 		float cx = this.width / 2f, cy = top + MARK / 2f;
 
 		// 1. shards fly in, one after another
-		float[] shards = new float[4];
-		for (int i = 0; i < 4; i++) shards[i] = Anim.seg(t, 0.1f + i * 0.07f, 0.55f);
+		float[] shards = new float[Logo.PIECES];
+		for (int i = 0; i < Logo.PIECES; i++) shards[i] = Anim.seg(t, 0.1f + i * 0.09f, 0.55f);
 		// 2. the accent star pops in, with a flash of glow
 		float core = Anim.seg(t, 0.62f, 0.45f);
 		float flash = Anim.seg(t, 0.65f, 0.25f) * (1f - Anim.seg(t, 0.95f, 0.6f));

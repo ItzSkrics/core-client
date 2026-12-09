@@ -1,19 +1,31 @@
+# Core Client mark: a triangular shell split into three corner pieces around a solid triangle core.
+# The centroid sits at (50, 50) so every piece rotates about the texture center in-game.
 import math
-def octagon(r=44, rot=22.5, c=50):
-    pts=[(c+r*math.cos(math.radians(rot+45*i-90)), c+r*math.sin(math.radians(rot+45*i-90))) for i in range(8)]
-    return 'M'+' L'.join(f'{x:.2f} {y:.2f}' for x,y in pts)+'Z'
-def star(tip=50, pinch=7, c=50):
-    # 4-point star with concave sides; tip = distance of tips from center, pinch = how fat the waist is
-    t=tip; p=pinch
-    return (f'M{c} {c-t} Q{c+p} {c-p} {c+t} {c} Q{c+p} {c+p} {c} {c+t} '
-            f'Q{c-p} {c+p} {c-t} {c} Q{c-p} {c-p} {c} {c-t}Z')
-OCT=octagon(43); CUT=star(56, 6.5); CORE=star(31, 4.5)
-def mark_svg(shard_fill='url(#g)', core='#40E0FF', size=None, gap=5, only=None, show_core=True, bg=None):
-    sz=f'width="{size}" height="{size}" ' if size else ''
-    quads={'tr':'50 0 50 50','br':'50 50 50 50','bl':'0 50 50 50','tl':'0 0 50 50'}
-    shards=''.join(f'<g clip-path="url(#q{k})"><path d="{OCT}" fill="{shard_fill}" stroke="{shard_fill}" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g>' for k in quads if only in (None,k))
-    clips=''.join(f'<clipPath id="q{k}"><rect x="{v.split()[0]}" y="{v.split()[1]}" width="{v.split()[2]}" height="{v.split()[3]}"/></clipPath>' for k,v in quads.items())
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" {sz}viewBox="0 0 100 100">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#B9C3D3"/></linearGradient>
-<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="{CUT}" fill="#000" stroke="#000" stroke-width="{gap}" stroke-linejoin="round"/></mask>{clips}</defs>
-{bg or ''}{shards}{f'<path d="{CORE}" fill="{core}"/>' if show_core else ''}</svg>'''
+C = (50.0, 50.0)
+R_OUT, THICK, R_CORE, GAP = 46.0, 8.5, 14.0, 7.0
+
+def tri(r, rot=-90.0, c=C):
+    return [(c[0] + r * math.cos(math.radians(rot + 120 * i)), c[1] + r * math.sin(math.radians(rot + 120 * i))) for i in range(3)]
+
+def path(pts):
+    return 'M' + ' L'.join(f'{x:.2f} {y:.2f}' for x, y in pts) + 'Z'
+
+OUTER = path(tri(R_OUT))
+INNER = path(tri(R_OUT - 2 * THICK))       # inset by THICK (inradius = R/2)
+RING = OUTER + ' ' + INNER                  # use with fill-rule="evenodd"
+CORE = path(tri(R_CORE))
+# gap rays point at the corners, so the three pieces are the triangle's sides
+GAP_ANGLES = [-90.0, 30.0, 150.0]
+GAPS = ' '.join(f'M{C[0]:.1f} {C[1]:.1f} L{C[0] + 90 * math.cos(math.radians(a)):.2f} {C[1] + 90 * math.sin(math.radians(a)):.2f}' for a in GAP_ANGLES)
+# each piece is the wedge around one side: r (upper-right side), b (bottom side), l (upper-left side)
+PIECES = {'r': (-90.0, 30.0, -30.0), 'b': (30.0, 150.0, 90.0), 'l': (150.0, 270.0, 210.0)}
+
+def wedge(a0, a1, mid, r=120):
+    p = [C] + [(C[0] + r * math.cos(math.radians(a)), C[1] + r * math.sin(math.radians(a))) for a in (a0, mid, a1)]
+    return path(p)
+
+def corner(mid, r=R_OUT / 2):  # point on the side's middle (inradius)
+    return (C[0] + r * math.cos(math.radians(mid)), C[1] + r * math.sin(math.radians(mid)))
+
+# optical centering: the triangle's box is y 4..73, so frame the 100-unit box 11.5 lower
+VIEWBOX = '0 -11.5 100 100'

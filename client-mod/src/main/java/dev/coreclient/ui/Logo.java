@@ -5,9 +5,10 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.util.Identifier;
 
 /**
- * Draws the Core logo: four light shards around a star whose color is the current
- * theme accent. One shard texture is drawn four times, rotated 90 degrees each time,
- * so every piece can animate on its own. Textures are white and tinted at draw time.
+ * Draws the Core logo: a triangular shell made of three light pieces (its sides) around a
+ * solid triangle core in the current theme accent. One piece texture is drawn three times,
+ * rotated 120 degrees each time, so every piece can animate on its own. Textures are white
+ * and tinted at draw time.
  */
 public final class Logo {
 	private Logo() {}
@@ -21,7 +22,10 @@ public final class Logo {
 	private static final int WORD_W = 392, WORD_H = 96;
 	public static final float WORD_ASPECT = WORD_W / (float) WORD_H;
 
-	private static final float[] ALL_DONE = {1f, 1f, 1f, 1f};
+	public static final int PIECES = 3;
+	private static final float[] ALL_DONE = {1f, 1f, 1f};
+	/** The triangle's centroid sits this far (as a fraction of size) below its visual center. */
+	private static final float OPTICAL = 0.115f;
 
 	/** Fully assembled logo, for headers and small places. */
 	public static void mark(DrawContext ctx, float cx, float cy, float size, float alpha) {
@@ -31,7 +35,7 @@ public final class Logo {
 	/**
 	 * @param cx, cy  center of the logo
 	 * @param size    logo width/height in GUI px
-	 * @param shards  per-shard progress 0..1 (top-right, bottom-right, bottom-left, top-left)
+	 * @param shards  per-piece progress 0..1 (bottom side, upper-left side, upper-right side)
 	 * @param core    star progress 0..1 (pops in with a little overshoot)
 	 * @param glow    0..1 strength of the accent glow behind the star
 	 * @param alpha   overall opacity 0..1
@@ -40,6 +44,7 @@ public final class Logo {
 		if (alpha <= 0.01f) return;
 		int accent = Theme.accent();
 		float s = size / TEX;
+		cy += size * OPTICAL; // center the triangle visually, not by its centroid
 
 		// accent glow behind everything
 		if (glow > 0.01f) {
@@ -52,16 +57,16 @@ public final class Logo {
 			ctx.getMatrices().popMatrix();
 		}
 
-		// four shards fly in from outside, turning into place
-		for (int i = 0; i < 4; i++) {
+		// three pieces fly in from outside their side, turning into place
+		for (int i = 0; i < PIECES; i++) {
 			float p = Anim.cubicOut(shards[i]);
 			if (p <= 0.01f) continue;
-			float out = (1f - p) * size * 0.28f;   // distance from final spot
-			float spin = (1f - p) * -0.5f;         // radians
+			float out = (1f - p) * size * 0.3f;    // distance from final spot
+			float spin = (1f - p) * -0.45f;        // radians
 			ctx.getMatrices().pushMatrix();
 			ctx.getMatrices().translate(cx, cy);
-			ctx.getMatrices().rotate((float) (i * Math.PI / 2.0) + spin);
-			ctx.getMatrices().translate(out * 0.7071f, -out * 0.7071f); // along the top-right diagonal
+			ctx.getMatrices().rotate((float) (i * 2.0 * Math.PI / 3.0) + spin);
+			ctx.getMatrices().translate(0f, out); // the texture is the bottom side, so "out" is down
 			ctx.getMatrices().scale(s, s);
 			ctx.getMatrices().translate(-TEX / 2f, -TEX / 2f);
 			ctx.drawTexture(RenderPipelines.GUI_TEXTURED, SHARD, 0, 0, 0, 0, TEX, TEX, TEX, TEX,

@@ -52,11 +52,11 @@ Then double-click **`build-all.bat`**. Builds made this way don't auto-update; o
 
 ## Logo & animations
 
-The mark is four light shards around a star. The star always takes the **theme accent color**: cyan in the launcher, and whatever accent you pick in-game.
+The mark is a triangular shell made of three light pieces around a solid triangle core. The core always takes the **theme accent color**: cyan in the launcher, and whatever accent you pick in-game.
 
 The intro plays in the same order in the launcher splash and the in-game main menu:
-1. The shards fly in one after another and turn into place.
-2. The star pops in with the accent color and a flash of glow.
+1. The three pieces of the shell fly in one after another and turn into place.
+2. The triangle core pops in with the accent color and a flash of glow.
 3. The logo zooms in.
 4. **CORE** fades in underneath. In game, the buttons then rise in.
 
