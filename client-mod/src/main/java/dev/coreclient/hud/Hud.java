@@ -19,14 +19,14 @@ public final class Hud {
 	private static long lastFrame = System.nanoTime();
 
 	public static final List<HudModule> MODULES = List.of(
-			new TextModule("fps", "FPS", "FPS", 0.006f, 0.012f, c -> String.valueOf(c.getCurrentFps())),
-			new TextModule("cps", "CPS", "CPS", 0.006f, 0.065f,
+			new TextModule("fps", "FPS", "FPS", 0.008f, 0.015f, c -> String.valueOf(c.getCurrentFps())),
+			new TextModule("cps", "CPS", "CPS", 0.008f, 0.074f,
 					c -> CpsCounter.left() + " | " + CpsCounter.right()),
-			new TextModule("ping", "Ping", "PING", 0.006f, 0.118f, Hud::ping,
+			new TextModule("ping", "Ping", "PING", 0.008f, 0.133f, Hud::ping,
 					c -> c.getNetworkHandler() != null && c.getCurrentServerEntry() != null),
-			new TextModule("coords", "Coordinates", "XYZ", 0.006f, 0.171f, c -> c.player == null ? "0 64 0"
+			new TextModule("coords", "Coordinates", "XYZ", 0.008f, 0.192f, c -> c.player == null ? "0 64 0"
 					: c.player.getBlockX() + " " + c.player.getBlockY() + " " + c.player.getBlockZ()),
-			new TextModule("direction", "Direction", "DIR", 0.006f, 0.224f, c -> c.player == null ? "North"
+			new TextModule("direction", "Direction", "DIR", 0.008f, 0.251f, c -> c.player == null ? "North"
 					: capitalize(c.player.getHorizontalFacing().name())),
 			new KeystrokesModule(),
 			new ArmorModule(),
@@ -62,9 +62,9 @@ public final class Hud {
 	}
 
 	private static String ping(MinecraftClient c) {
-		if (c.getNetworkHandler() == null || c.player == null) return "0 ms";
+		if (c.getNetworkHandler() == null || c.player == null) return "0";
 		PlayerListEntry e = c.getNetworkHandler().getPlayerListEntry(c.player.getUuid());
-		return (e == null ? 0 : e.getLatency()) + " ms";
+		return String.valueOf(e == null ? 0 : e.getLatency());
 	}
 
 	private static String capitalize(String s) {

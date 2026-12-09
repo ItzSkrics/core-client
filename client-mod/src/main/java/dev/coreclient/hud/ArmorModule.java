@@ -17,6 +17,8 @@ public class ArmorModule extends HudModule {
 			EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND
 	};
 
+	private final List<ItemStack> stacks = new ArrayList<>(5);
+
 	public ArmorModule() {
 		super("armor", "Armor", 0.006f, 0.62f);
 	}
@@ -28,7 +30,8 @@ public class ArmorModule extends HudModule {
 
 	@Override
 	public void render(DrawContext ctx, MinecraftClient client, float dt, boolean editor) {
-		List<ItemStack> stacks = new ArrayList<>();
+		List<ItemStack> stacks = this.stacks;
+		stacks.clear();
 		if (client.player != null) {
 			for (EquipmentSlot s : SLOTS) {
 				ItemStack st = client.player.getEquippedStack(s);
@@ -50,7 +53,6 @@ public class ArmorModule extends HudModule {
 		w = 4 + 16 + 4 + maxText + 5;
 		h = 4 + stacks.size() * 18;
 		Ui.round(ctx, x, y, w, h, Theme.hudBg());
-		ctx.fill(x, y + 3, x + 1, y + h - 3, Theme.accent());
 
 		int iy = y + 3;
 		for (ItemStack st : stacks) {

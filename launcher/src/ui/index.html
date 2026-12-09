@@ -23,9 +23,6 @@
     </div>
   </div>
 
-  <!-- Faint watermark of the mark, slowly floating -->
-  <svg class="watermark" viewBox="0 0 100 100" aria-hidden="true"><g class="shard shard-tr" data-q="tr"><g clip-path="url(#q-tr)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-tr)" stroke="url(#g-tr)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><g class="shard shard-br" data-q="br"><g clip-path="url(#q-br)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-br)" stroke="url(#g-br)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><g class="shard shard-bl" data-q="bl"><g clip-path="url(#q-bl)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-bl)" stroke="url(#g-bl)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><g class="shard shard-tl" data-q="tl"><g clip-path="url(#q-tl)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-tl)" stroke="url(#g-tl)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g></svg>
-
   <header class="titlebar">
     <svg class="mark mark-small" viewBox="0 0 100 100" aria-label="Core"><g class="shard shard-tr" data-q="tr"><g clip-path="url(#q-tr)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-tr)" stroke="url(#g-tr)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><g class="shard shard-br" data-q="br"><g clip-path="url(#q-br)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-br)" stroke="url(#g-br)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><g class="shard shard-bl" data-q="bl"><g clip-path="url(#q-bl)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-bl)" stroke="url(#g-bl)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><g class="shard shard-tl" data-q="tl"><g clip-path="url(#q-tl)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-tl)" stroke="url(#g-tl)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><path class="core" d="M50 19 Q54.5 45.5 81 50 Q54.5 54.5 50 81 Q45.5 54.5 19 50 Q45.5 45.5 50 19Z" /></svg>
     <div class="titlebar-right">
@@ -73,10 +70,6 @@
     </section>
   </main>
 
-  <footer class="foot in">
-    <button class="link" id="btn-console">Console</button>
-    <span id="app-version"></span>
-  </footer>
 
   <div class="drawer" id="console" hidden>
     <div class="drawer-head"><span>Console</span><button id="btn-console-close" class="link">Close</button></div>
@@ -130,6 +123,8 @@
 
       <div class="modal-foot">
         <button class="btn" id="btn-folder">Open game folder</button>
+        <button class="btn" id="btn-console">Console</button>
+        <span class="muted foot-version" id="app-version"></span>
       </div>
     </div>
   </div>

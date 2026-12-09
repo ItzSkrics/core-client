@@ -31,22 +31,39 @@ public class TextModule extends HudModule {
 		return editor || shown.apply(client);
 	}
 
+	// Text is rebuilt at most 10 times a second instead of every frame
+	private static final long REFRESH_NS = 100_000_000L;
+	private long nextRefresh;
+	private String cached = "-";
+	private int cachedW;
+	private int labelWidth() {
+		return label.isEmpty() ? 0 : Ui.width(label) + 4;
+	}
+
 	@Override
 	public void render(DrawContext ctx, MinecraftClient client, float dt, boolean editor) {
-		String v;
-		try {
-			v = value.apply(client);
-		} catch (Exception e) {
-			v = "-";
+		long now = System.nanoTime();
+		if (now >= nextRefresh) {
+			nextRefresh = now + REFRESH_NS;
+			String v;
+			try {
+				v = value.apply(client);
+			} catch (Exception e) {
+				v = "-";
+			}
+			if (v == null) v = "-";
+			if (!v.equals(cached)) {
+				cached = v;
+				cachedW = Ui.width(v);
+			}
+			if (cachedW == 0) cachedW = Ui.width(cached);
 		}
-		if (v == null) v = "-";
 		int pad = 5;
-		int lw = label.isEmpty() ? 0 : Ui.width(label) + 4;
-		w = pad * 2 + lw + Ui.width(v);
-		h = 15;
+		int lw = labelWidth();
+		w = pad * 2 + lw + cachedW;
+		h = 14;
 		Ui.round(ctx, x, y, w, h, Theme.hudBg());
-		ctx.fill(x, y + 3, x + 1, y + h - 3, Theme.accent());
-		if (!label.isEmpty()) Ui.text(ctx, label, x + pad, y + 4, Theme.accent());
-		Ui.text(ctx, v, x + pad + lw, y + 4, Theme.TEXT);
+		if (lw > 0) Ui.text(ctx, label, x + pad, y + 3, Theme.TEXT_DIM);
+		Ui.text(ctx, cached, x + pad + lw, y + 3, Theme.TEXT);
 	}
 }

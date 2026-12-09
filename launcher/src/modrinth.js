@@ -25,6 +25,7 @@ class Modrinth {
     this.modsDir = path.join(o.root, 'mods');
     this.ledgerFile = path.join(this.modsDir, '.core-user-mods.json');
     this.busy = new Set();
+    this.searchCache = new Map(); // query -> { at, data } for 5 minutes
   }
 
   // ---------- http ----------
@@ -66,7 +67,15 @@ class Modrinth {
     const facets = [['categories:fabric'], [`versions:${this.mcVersion}`], ['project_type:mod']];
     if (category) facets.push([`categories:${category}`]);
     const q = new URLSearchParams({ query, index, offset: String(offset), limit: String(limit), facets: JSON.stringify(facets) });
-    const r = await this.api(`/search?${q}`);
+    const key = q.toString();
+    const hit = this.searchCache.get(key);
+    let r;
+    if (hit && Date.now() - hit.at < 5 * 60 * 1000) r = hit.data;
+    else {
+      r = await this.api(`/search?${q}`);
+      this.searchCache.set(key, { at: Date.now(), data: r });
+      if (this.searchCache.size > 60) this.searchCache.delete(this.searchCache.keys().next().value);
+    }
     const ledger = await this.readLedger();
     const installed = new Set(ledger.map((m) => m.projectId));
     const managed = this.managedSlugs();

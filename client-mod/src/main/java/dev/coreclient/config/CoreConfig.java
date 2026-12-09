@@ -31,8 +31,12 @@ public class CoreConfig {
 	public Map<String, Boolean> modules = new LinkedHashMap<>();
 	public Map<String, float[]> positions = new LinkedHashMap<>();
 
+	/** Modules that start switched off for a clean first look (players can turn them on). */
+	private static final java.util.Set<String> OFF_BY_DEFAULT = java.util.Set.of("coords", "direction", "server", "clock");
+
 	public boolean isOn(String id) {
-		return modules.getOrDefault(id, true);
+		Boolean v = modules.get(id);
+		return v != null ? v : !OFF_BY_DEFAULT.contains(id);
 	}
 
 	public void toggle(String id) {

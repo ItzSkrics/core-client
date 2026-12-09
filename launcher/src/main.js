@@ -1,12 +1,16 @@
 // Core Launcher: Electron main process.
+// Cache compiled JS between runs for a faster start (Node 22+).
+try { require('module').enableCompileCache?.(); } catch { /* older runtime */ }
 const { app, BrowserWindow, ipcMain, shell, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const { Auth } = require('msmc');
-const { Client } = require('minecraft-launcher-core');
 const installer = require('./installer');
-const { autoUpdater } = require('electron-updater');
+// Loaded only when needed so the window opens sooner
+const lazy = (name) => { let m; return () => (m ||= require(name)); };
+const mclc = lazy('minecraft-launcher-core');
+const updater = lazy('electron-updater');
 const UPDATE = require('./update-config.json');
 const THEMES = require('./themes.json');
 const { Modrinth } = require('./modrinth');
@@ -93,6 +97,8 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      spellcheck: false,
+      backgroundThrottling: true,
     },
   });
   win.loadFile(path.join(__dirname, 'ui', 'index.html'));
@@ -108,6 +114,7 @@ function createWindow() {
 let updateReady = null;
 function setupAutoUpdate() {
   if (!app.isPackaged || UPDATE.owner === 'OWNER') return;
+  const { autoUpdater } = updater();
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.on('update-available', (i) => { log(`Launcher update ${i.version} found, downloading…`); send('update', { state: 'downloading', version: i.version }); });
@@ -120,7 +127,7 @@ function setupAutoUpdate() {
 }
 
 ipcMain.handle('install-update', () => {
-  if (updateReady && !gameRunning) autoUpdater.quitAndInstall(true, true);
+  if (updateReady && !gameRunning) updater().autoUpdater.quitAndInstall(true, true);
 });
 
 const send = (channel, payload) => { if (win && !win.isDestroyed()) win.webContents.send(channel, payload); };
@@ -240,19 +247,19 @@ ipcMain.handle('launch', async () => {
       log(`Token refresh skipped: ${err.message || err}`);
     }
 
-    progress('Preparing Java', 0);
-    const javaPath = await installer.ensureJava(ROOT, log, progress);
-    progress('Installing Fabric', 0);
-    const fabricId = await installer.ensureFabric(ROOT, log);
-    await installer.ensureMods(ROOT, loadSettings(), BUNDLED_MODS, log, progress, UPDATE);
-    if (settings.autoUpdateMods !== false) {
-      progress('Updating your mods', null);
-      try {
-        const up = await modrinth.updateAll(log);
-        if (up.length) log(`Updated: ${up.join(', ')}`);
-      } catch (err) { log(`Mod updates skipped: ${err.message}`); }
-    }
-    await installer.ensureOptions(ROOT);
+    // Java, Fabric, mods and options are prepared at the same time
+    progress('Getting ready', null);
+    const quiet = () => {}; // only Java reports progress, so the bar doesn't jump around
+    const [javaPath, fabricId] = await Promise.all([
+      installer.ensureJava(ROOT, log, progress),
+      installer.ensureFabric(ROOT, log),
+      installer.ensureMods(ROOT, loadSettings(), BUNDLED_MODS, log, quiet, UPDATE),
+      settings.autoUpdateMods !== false
+        ? modrinth.updateAll(log).then((up) => { if (up.length) log(`Updated: ${up.join(', ')}`); })
+          .catch((err) => log(`Mod updates skipped: ${err.message}`))
+        : null,
+      installer.ensureOptions(ROOT),
+    ]);
     syncThemeToGame(settings);
 
     const ram = Math.max(1, Math.min(TOTAL_GB - 1 || 1, settings.ramGb));
@@ -261,12 +268,15 @@ ipcMain.handle('launch', async () => {
       javaPath,
       authorization: account.mclc,
       version: { number: installer.MC_VERSION, type: 'release', custom: fabricId },
-      memory: { max: `${ram}G`, min: `${Math.min(ram, 2)}G` },
+      // Same min and max heap: no stutter from the heap growing mid-game
+      memory: { max: `${ram}G`, min: `${ram}G` },
       customArgs: [
-        '-XX:+UseG1GC', '-XX:+ParallelRefProcEnabled', '-XX:MaxGCPauseMillis=200',
-        '-XX:+UnlockExperimentalVMOptions', '-XX:+DisableExplicitGC', '-XX:+AlwaysPreTouch',
-        '-XX:G1NewSizePercent=30', '-XX:G1MaxNewSizePercent=40', '-XX:G1HeapRegionSize=8M',
-        '-XX:G1ReservePercent=20', '-XX:InitiatingHeapOccupancyPercent=15',
+        '-XX:+UseG1GC', '-XX:+ParallelRefProcEnabled', '-XX:MaxGCPauseMillis=130',
+        '-XX:+UnlockExperimentalVMOptions', '-XX:+DisableExplicitGC',
+        '-XX:G1NewSizePercent=28', '-XX:G1MaxNewSizePercent=50', '-XX:G1HeapRegionSize=16M',
+        '-XX:G1ReservePercent=20', '-XX:G1MixedGCCountTarget=3', '-XX:InitiatingHeapOccupancyPercent=10',
+        '-XX:SurvivorRatio=32', '-XX:MaxTenuringThreshold=1',
+        '-XX:+PerfDisableSharedMem', '-XX:+UseStringDeduplication',
       ],
       overrides: { detached: false },
     };
@@ -274,7 +284,7 @@ ipcMain.handle('launch', async () => {
       opts.quickPlay = { type: 'multiplayer', identifier: settings.quickJoin.trim() };
     }
 
-    const launcher = new Client();
+    const launcher = new (mclc().Client)();
     launcher.on('debug', (m) => log(String(m)));
     launcher.on('data', (m) => log(String(m).trimEnd()));
     launcher.on('progress', (p) => {
@@ -312,6 +322,6 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', () => { if (win) { win.show(); win.focus(); } });
-  app.whenReady().then(() => { createWindow(); setupAutoUpdate(); });
+  app.whenReady().then(() => { createWindow(); setTimeout(setupAutoUpdate, 4000); });
   app.on('window-all-closed', () => app.quit());
 }

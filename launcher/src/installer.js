@@ -20,6 +20,9 @@ const MODS = [
   { slug: 'ferrite-core', name: 'FerriteCore', note: 'Lower memory use' },
   { slug: 'entityculling', name: 'Entity Culling', note: 'Skips hidden entities' },
   { slug: 'immediatelyfast', name: 'ImmediatelyFast', note: 'Faster HUD and text rendering' },
+  { slug: 'modernfix', name: 'ModernFix', note: 'Faster startup, less memory' },
+  { slug: 'moreculling', name: 'More Culling', note: 'Skips hidden block faces' },
+  { slug: 'dynamic-fps', name: 'Dynamic FPS', note: 'Saves power when the game is in the background' },
   { slug: 'iris', name: 'Iris Shaders', note: 'Shader support (off by default)', defaultOff: true },
 ];
 
@@ -182,36 +185,37 @@ async function ensureMods(root, settings, bundledModsDir, log, progress, remote)
     log('Warning: core-client.jar is not bundled. Build the client mod first (see README).');
   }
 
-  // 2. Performance mods from Modrinth
+  // 2. Performance mods from Modrinth, checked in parallel. A mod checked in the last
+  //    30 minutes whose file is still there is reused without asking Modrinth again.
   const wanted = MODS.filter((m) => m.required || (settings.mods[m.slug] ?? !m.defaultOff));
-  let i = 0;
-  for (const mod of wanted) {
-    i++;
-    progress(`Checking ${mod.name}`, i / wanted.length);
+  const FRESH_MS = 30 * 60 * 1000;
+  let done = 0;
+  const results = await Promise.all(wanted.map(async (mod) => {
+    const prev = previous.find((e) => e && e.slug === mod.slug);
+    const prevOk = prev && fs.existsSync(path.join(modsDir, prev.file));
     try {
+      if (prevOk && prev.checked && Date.now() - prev.checked < FRESH_MS) return { slug: mod.slug, file: prev.file, checked: prev.checked };
       const q = `loaders=${encodeURIComponent('["fabric"]')}&game_versions=${encodeURIComponent(`["${MC_VERSION}"]`)}`;
       const versions = await getJson(`https://api.modrinth.com/v2/project/${mod.slug}/version?${q}`);
       const v = versions.find((x) => x.version_type === 'release') || versions[0];
-      if (!v) {
-        log(`${mod.name}: no ${MC_VERSION} build yet, skipping.`);
-        continue;
-      }
+      if (!v) { log(`${mod.name}: no ${MC_VERSION} build yet, skipping.`); return null; }
       const file = v.files.find((f) => f.primary) || v.files[0];
       const dest = path.join(modsDir, file.filename);
       if (!fs.existsSync(dest)) {
         log(`Downloading ${mod.name} ${v.version_number}…`);
         await download(file.url, dest);
       }
-      keepFile(mod.slug, file.filename);
+      return { slug: mod.slug, file: file.filename, checked: Date.now() };
     } catch (err) {
-      // Offline: keep the previously installed file for this mod if there is one
-      const prev = previous.find((e) => e && e.slug === mod.slug);
-      const old = prev && fs.existsSync(path.join(modsDir, prev.file)) ? prev.file : null;
-      if (old) keepFile(mod.slug, old);
-      log(`${mod.name}: ${err.message}${old ? ' (using installed copy)' : ''}`);
-      if (mod.required && !old) throw new Error(`${mod.name} is required and could not be downloaded.`);
+      log(`${mod.name}: ${err.message}${prevOk ? ' (using installed copy)' : ''}`);
+      if (prevOk) return { slug: mod.slug, file: prev.file, checked: prev.checked || 0 };
+      if (mod.required) throw new Error(`${mod.name} is required and could not be downloaded.`);
+      return null;
+    } finally {
+      progress('Checking mods', ++done / wanted.length);
     }
-  }
+  }));
+  for (const r of results) if (r) keep.push(r);
 
   // 3. Remove managed files that are outdated or were switched off
   const keepNames = keep.map((e) => e.file);
@@ -224,24 +228,40 @@ async function ensureMods(root, settings, bundledModsDir, log, progress, remote)
   await fsp.writeFile(ledgerFile, JSON.stringify(keep, null, 2));
 }
 
-/** Sensible first-run game options for a clean look. */
+/**
+ * Clean, fast game defaults. The full set is written on first run; afterwards only keys
+ * the player has never had are added, so their own choices are never overwritten.
+ */
+const OPTION_DEFAULTS = {
+  guiScale: '2',
+  renderDistance: '12',
+  simulationDistance: '8',
+  maxFps: '260',
+  enableVsync: 'false',
+  entityShadows: 'false',
+  biomeBlendRadius: '1',
+  menuBackgroundBlurriness: '3',
+  darkMojangStudiosBackground: 'true', // dark loading screen instead of red
+  hideSplashTexts: 'true',
+  showAutosaveIndicator: 'false',
+  onboardAccessibility: 'false',
+  tutorialStep: 'none',
+  skipMultiplayerWarning: 'true',
+};
+const ADD_LATER = ['darkMojangStudiosBackground', 'hideSplashTexts', 'onboardAccessibility', 'skipMultiplayerWarning'];
+
 async function ensureOptions(root) {
   const file = path.join(root, 'options.txt');
-  if (fs.existsSync(file)) return;
-  const lines = [
-    'guiScale:2',
-    'renderDistance:12',
-    'simulationDistance:8',
-    'maxFps:260',
-    'enableVsync:false',
-    'menuBackgroundBlurriness:3',
-    'showAutosaveIndicator:false',
-    'onboardAccessibility:false',
-    'tutorialStep:none',
-    'skipMultiplayerWarning:true',
-  ];
   await fsp.mkdir(root, { recursive: true });
-  await fsp.writeFile(file, lines.join(os.EOL) + os.EOL);
+  if (!fs.existsSync(file)) {
+    const lines = Object.entries(OPTION_DEFAULTS).map(([k, v]) => `${k}:${v}`);
+    await fsp.writeFile(file, lines.join(os.EOL) + os.EOL);
+    return;
+  }
+  const text = await fsp.readFile(file, 'utf8');
+  const have = new Set(text.split(/\r?\n/).map((l) => l.split(':')[0]));
+  const missing = ADD_LATER.filter((k) => !have.has(k)).map((k) => `${k}:${OPTION_DEFAULTS[k]}`);
+  if (missing.length) await fsp.appendFile(file, (text.endsWith('\n') ? '' : os.EOL) + missing.join(os.EOL) + os.EOL);
 }
 
 module.exports = { MC_VERSION, MODS, ensureJava, ensureFabric, ensureMods, ensureOptions };

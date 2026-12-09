@@ -14,7 +14,7 @@ public class KeystrokesModule extends HudModule {
 	private final float[] fade = new float[7];
 
 	public KeystrokesModule() {
-		super("keystrokes", "Keystrokes", 0.006f, 0.30f);
+		super("keystrokes", "Keystrokes", 0.008f, 0.33f);
 	}
 
 	@Override

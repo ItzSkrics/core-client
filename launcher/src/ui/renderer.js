@@ -179,7 +179,7 @@ $('btn-settings').onclick = () => ($('settings').hidden = false);
 $('btn-settings-close').onclick = () => ($('settings').hidden = true);
 $('settings').addEventListener('mousedown', (e) => { if (e.target.id === 'settings') $('settings').hidden = true; });
 $('btn-folder').onclick = () => api.openFolder();
-$('btn-console').onclick = () => ($('console').hidden = !$('console').hidden);
+$('btn-console').onclick = () => { $('settings').hidden = true; $('console').hidden = false; };
 $('btn-console-close').onclick = () => ($('console').hidden = true);
 
 $('account-chip').onclick = (e) => { e.stopPropagation(); $('account-menu').hidden = !$('account-menu').hidden; };
