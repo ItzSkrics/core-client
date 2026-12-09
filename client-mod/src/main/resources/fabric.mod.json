@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "core-client",
+  "version": "${version}",
+  "name": "Core Client",
+  "description": "A clean, minimal PvP client: custom menu, HUD, keystrokes, CPS, zoom and toggle sprint.",
+  "authors": ["ItzSkrics"],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/core-client/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.coreclient.CoreClient"]
+  },
+  "mixins": ["core-client.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.17.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

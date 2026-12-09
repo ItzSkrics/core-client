@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://mc-heads.net data:; style-src 'self'; script-src 'self'" />
+  <title>Core Client</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="booting">
+
+  <!-- Shared logo definitions (masks, clips, gradients) used by every mark below -->
+  <svg class="defs" aria-hidden="true" focusable="false"><defs><mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M50 -6 Q56.5 43.5 106 50 Q56.5 56.5 50 106 Q43.5 56.5 -6 50 Q43.5 43.5 50 -6Z" fill="#000" stroke="#000" stroke-width="5" stroke-linejoin="round"/></mask><clipPath id="q-tr"><rect x="50" y="0" width="50" height="50"/></clipPath><linearGradient id="g-tr" gradientUnits="userSpaceOnUse" x1="50" y1="50" x2="85" y2="15"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#AEB8C9"/></linearGradient><clipPath id="q-br"><rect x="50" y="50" width="50" height="50"/></clipPath><linearGradient id="g-br" gradientUnits="userSpaceOnUse" x1="50" y1="50" x2="85" y2="85"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#AEB8C9"/></linearGradient><clipPath id="q-bl"><rect x="0" y="50" width="50" height="50"/></clipPath><linearGradient id="g-bl" gradientUnits="userSpaceOnUse" x1="50" y1="50" x2="15" y2="85"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#AEB8C9"/></linearGradient><clipPath id="q-tl"><rect x="0" y="0" width="50" height="50"/></clipPath><linearGradient id="g-tl" gradientUnits="userSpaceOnUse" x1="50" y1="50" x2="15" y2="15"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#AEB8C9"/></linearGradient></defs></svg>
+
+  <!-- Splash: shards fly in, the accent star pops, the logo zooms in, then the text fades in -->
+  <div id="splash" aria-hidden="true">
+    <div class="splash-inner">
+      <div class="zoom">
+        <div class="glow"></div>
+        <svg class="mark mark-anim" viewBox="0 0 100 100"><g class="shard shard-tr" data-q="tr"><g clip-path="url(#q-tr)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-tr)" stroke="url(#g-tr)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><g class="shard shard-br" data-q="br"><g clip-path="url(#q-br)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-br)" stroke="url(#g-br)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><g class="shard shard-bl" data-q="bl"><g clip-path="url(#q-bl)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-bl)" stroke="url(#g-bl)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><g class="shard shard-tl" data-q="tl"><g clip-path="url(#q-tl)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-tl)" stroke="url(#g-tl)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><path class="core" d="M50 19 Q54.5 45.5 81 50 Q54.5 54.5 50 81 Q45.5 54.5 19 50 Q45.5 45.5 50 19Z" /></svg>
+      </div>
+      <svg class="splash-word" viewBox="52 -44 6445 1578"><path d="M774 1514C1110 1514 1366 1306 1416 981H1148C1106 1170 966 1277 776 1277C502 1277 338 1066 338 746C338 424 503 213 776 213C967 213 1107 321 1147 511H1416C1366 185 1110 -24 774 -24C363 -24 72 278 72 746C72 1211 363 1514 774 1514ZM2577.6800000000003 1514C2976.6800000000003 1514 3271.6800000000003 1211 3271.6800000000003 746C3271.6800000000003 279 2976.6800000000003 -24 2577.6800000000003 -24C2178.6800000000003 -24 1883.68 279 1883.68 746C1883.68 1210 2178.6800000000003 1514 2577.6800000000003 1514ZM2577.6800000000003 1277C2333.6800000000003 1277 2149.6800000000003 1086 2149.6800000000003 746C2149.6800000000003 405 2333.6800000000003 213 2577.6800000000003 213C2820.6800000000003 213 3004.6800000000003 405 3004.6800000000003 746C3004.6800000000003 1086 2820.6800000000003 1277 2577.6800000000003 1277ZM3795.36 1490H4059.36V948H4359.360000000001C4362.360000000001 948 4364.360000000001 948 4366.360000000001 948L4646.360000000001 1490H4937.360000000001L4626.360000000001 900C4803.360000000001 828 4909.360000000001 679 4909.360000000001 476C4909.360000000001 184 4704.360000000001 0 4376.360000000001 0H3795.36ZM4059.36 730V224H4361.360000000001C4539.360000000001 224 4649.360000000001 321 4649.360000000001 476C4649.360000000001 632 4539.360000000001 730 4363.360000000001 730ZM5442.04 1490H6477.04V1261H5706.04V846H6419.04V621H5706.04V229H6477.04V0H5442.04Z" /></svg>
+    </div>
+  </div>
+
+  <!-- Faint watermark of the mark, slowly floating -->
+  <svg class="watermark" viewBox="0 0 100 100" aria-hidden="true"><g class="shard shard-tr" data-q="tr"><g clip-path="url(#q-tr)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-tr)" stroke="url(#g-tr)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><g class="shard shard-br" data-q="br"><g clip-path="url(#q-br)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-br)" stroke="url(#g-br)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><g class="shard shard-bl" data-q="bl"><g clip-path="url(#q-bl)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-bl)" stroke="url(#g-bl)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><g class="shard shard-tl" data-q="tl"><g clip-path="url(#q-tl)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-tl)" stroke="url(#g-tl)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g></svg>
+
+  <header class="titlebar">
+    <svg class="mark mark-small" viewBox="0 0 100 100" aria-label="Core"><g class="shard shard-tr" data-q="tr"><g clip-path="url(#q-tr)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-tr)" stroke="url(#g-tr)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><g class="shard shard-br" data-q="br"><g clip-path="url(#q-br)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-br)" stroke="url(#g-br)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><g class="shard shard-bl" data-q="bl"><g clip-path="url(#q-bl)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-bl)" stroke="url(#g-bl)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><g class="shard shard-tl" data-q="tl"><g clip-path="url(#q-tl)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-tl)" stroke="url(#g-tl)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><path class="core" d="M50 19 Q54.5 45.5 81 50 Q54.5 54.5 50 81 Q45.5 54.5 19 50 Q45.5 45.5 50 19Z" /></svg>
+    <div class="titlebar-right">
+      <button class="update-chip" id="update-chip" hidden><span class="pulse"></span><span id="update-text">Update ready · Restart</span></button>
+      <div class="account" id="account" hidden>
+        <button class="account-chip" id="account-chip" aria-haspopup="menu">
+          <img id="avatar" alt="" />
+          <span id="account-name"></span>
+          <svg viewBox="0 0 10 10" class="chev"><path d="M2 4l3 3 3-3" /></svg>
+        </button>
+        <div class="menu" id="account-menu" role="menu" hidden>
+          <button id="btn-logout" role="menuitem">Sign out</button>
+        </div>
+      </div>
+      <div class="win-controls">
+        <button id="btn-min" aria-label="Minimize"><svg viewBox="0 0 10 10"><path d="M1.5 5h7" /></svg></button>
+        <button id="btn-close" class="close" aria-label="Close"><svg viewBox="0 0 10 10"><path d="M2 2l6 6M8 2l-6 6" /></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="lockup in" aria-label="Core">
+        <svg class="mark lockup-mark" viewBox="0 0 100 100"><g class="shard shard-tr" data-q="tr"><g clip-path="url(#q-tr)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-tr)" stroke="url(#g-tr)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><g class="shard shard-br" data-q="br"><g clip-path="url(#q-br)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-br)" stroke="url(#g-br)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><g class="shard shard-bl" data-q="bl"><g clip-path="url(#q-bl)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-bl)" stroke="url(#g-bl)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><g class="shard shard-tl" data-q="tl"><g clip-path="url(#q-tl)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-tl)" stroke="url(#g-tl)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><path class="core" d="M50 19 Q54.5 45.5 81 50 Q54.5 54.5 50 81 Q45.5 54.5 19 50 Q45.5 45.5 50 19Z" /></svg>
+        <svg class="lockup-word" viewBox="52 -44 6445 1578"><path d="M774 1514C1110 1514 1366 1306 1416 981H1148C1106 1170 966 1277 776 1277C502 1277 338 1066 338 746C338 424 503 213 776 213C967 213 1107 321 1147 511H1416C1366 185 1110 -24 774 -24C363 -24 72 278 72 746C72 1211 363 1514 774 1514ZM2577.6800000000003 1514C2976.6800000000003 1514 3271.6800000000003 1211 3271.6800000000003 746C3271.6800000000003 279 2976.6800000000003 -24 2577.6800000000003 -24C2178.6800000000003 -24 1883.68 279 1883.68 746C1883.68 1210 2178.6800000000003 1514 2577.6800000000003 1514ZM2577.6800000000003 1277C2333.6800000000003 1277 2149.6800000000003 1086 2149.6800000000003 746C2149.6800000000003 405 2333.6800000000003 213 2577.6800000000003 213C2820.6800000000003 213 3004.6800000000003 405 3004.6800000000003 746C3004.6800000000003 1086 2820.6800000000003 1277 2577.6800000000003 1277ZM3795.36 1490H4059.36V948H4359.360000000001C4362.360000000001 948 4364.360000000001 948 4366.360000000001 948L4646.360000000001 1490H4937.360000000001L4626.360000000001 900C4803.360000000001 828 4909.360000000001 679 4909.360000000001 476C4909.360000000001 184 4704.360000000001 0 4376.360000000001 0H3795.36ZM4059.36 730V224H4361.360000000001C4539.360000000001 224 4649.360000000001 321 4649.360000000001 476C4649.360000000001 632 4539.360000000001 730 4363.360000000001 730ZM5442.04 1490H6477.04V1261H5706.04V846H6419.04V621H5706.04V229H6477.04V0H5442.04Z" /></svg>
+      </div>
+
+      <p class="tagline in">Fabric <span id="mc-version">1.21.11</span> · Clean PvP client</p>
+
+      <div class="actions in">
+        <button id="btn-play" class="play" disabled>
+          <span class="play-fill" id="play-fill"></span>
+          <svg class="mark loader" viewBox="0 0 100 100" aria-hidden="true"><g class="shard shard-tr" data-q="tr"><g clip-path="url(#q-tr)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-tr)" stroke="url(#g-tr)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><g class="shard shard-br" data-q="br"><g clip-path="url(#q-br)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-br)" stroke="url(#g-br)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><g class="shard shard-bl" data-q="bl"><g clip-path="url(#q-bl)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-bl)" stroke="url(#g-bl)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><g class="shard shard-tl" data-q="tl"><g clip-path="url(#q-tl)"><path d="M66.46 10.27 L89.73 33.54 L89.73 66.46 L66.46 89.73 L33.54 89.73 L10.27 66.46 L10.27 33.54 L33.54 10.27Z" fill="url(#g-tl)" stroke="url(#g-tl)" stroke-width="5" stroke-linejoin="round" mask="url(#cut)"/></g></g><path class="core" d="M50 19 Q54.5 45.5 81 50 Q54.5 54.5 50 81 Q45.5 54.5 19 50 Q45.5 45.5 50 19Z" /></svg>
+          <span class="play-label" id="play-label">Loading</span>
+        </button>
+        <button id="btn-settings" class="icon-btn" aria-label="Settings">
+          <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
+        </button>
+      </div>
+      <p class="status in" id="status">&nbsp;</p>
+    </section>
+  </main>
+
+  <footer class="foot in">
+    <button class="link" id="btn-console">Console</button>
+    <span id="app-version"></span>
+  </footer>
+
+  <div class="drawer" id="console" hidden>
+    <div class="drawer-head"><span>Console</span><button id="btn-console-close" class="link">Close</button></div>
+    <pre id="log"></pre>
+  </div>
+
+  <div class="modal" id="settings" hidden>
+    <div class="modal-card" role="dialog" aria-labelledby="settings-title">
+      <div class="modal-head">
+        <h2 id="settings-title">Settings</h2>
+        <button class="link" id="btn-settings-close">Done</button>
+      </div>
+
+      <div class="field">
+        <label for="ram">Memory <span id="ram-value"></span></label>
+        <input type="range" id="ram" min="2" max="16" step="1" />
+      </div>
+
+      <div class="field">
+        <p class="field-title">Performance mods</p>
+        <div id="mod-list" class="toggles"></div>
+      </div>
+
+      <div class="field">
+        <label for="quick-join">Join a server on launch</label>
+        <div class="inline">
+          <input type="text" id="quick-join" placeholder="play.example.net" spellcheck="false" />
+          <label class="switch"><input type="checkbox" id="quick-join-on" aria-label="Join on launch" /><span></span></label>
+        </div>
+      </div>
+
+      <div class="field row">
+        <span>Hide launcher while playing</span>
+        <label class="switch"><input type="checkbox" id="close-on-launch" aria-label="Hide launcher while playing" /><span></span></label>
+      </div>
+
+      <div class="modal-foot">
+        <button class="btn" id="btn-folder">Open game folder</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

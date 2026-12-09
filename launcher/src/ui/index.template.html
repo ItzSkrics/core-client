@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://mc-heads.net data:; style-src 'self'; script-src 'self'" />
+  <title>Core Client</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="booting">
+
+  <!-- Shared logo definitions (masks, clips, gradients) used by every mark below -->
+  <svg class="defs" aria-hidden="true" focusable="false">{{DEFS}}</svg>
+
+  <!-- Splash: shards fly in, the accent star pops, the logo zooms in, then the text fades in -->
+  <div id="splash" aria-hidden="true">
+    <div class="splash-inner">
+      <div class="zoom">
+        <div class="glow"></div>
+        <svg class="mark mark-anim" viewBox="0 0 100 100">{{SHARDS}}<path class="core" d="{{CORE}}" /></svg>
+      </div>
+      <svg class="splash-word" viewBox="{{WORD_VB}}"><path d="{{WORD_D}}" /></svg>
+    </div>
+  </div>
+
+  <!-- Faint watermark of the mark, slowly floating -->
+  <svg class="watermark" viewBox="0 0 100 100" aria-hidden="true">{{SHARDS}}</svg>
+
+  <header class="titlebar">
+    <svg class="mark mark-small" viewBox="0 0 100 100" aria-label="Core">{{SHARDS}}<path class="core" d="{{CORE}}" /></svg>
+    <div class="titlebar-right">
+      <button class="update-chip" id="update-chip" hidden><span class="pulse"></span><span id="update-text">Update ready · Restart</span></button>
+      <div class="account" id="account" hidden>
+        <button class="account-chip" id="account-chip" aria-haspopup="menu">
+          <img id="avatar" alt="" />
+          <span id="account-name"></span>
+          <svg viewBox="0 0 10 10" class="chev"><path d="M2 4l3 3 3-3" /></svg>
+        </button>
+        <div class="menu" id="account-menu" role="menu" hidden>
+          <button id="btn-logout" role="menuitem">Sign out</button>
+        </div>
+      </div>
+      <div class="win-controls">
+        <button id="btn-min" aria-label="Minimize"><svg viewBox="0 0 10 10"><path d="M1.5 5h7" /></svg></button>
+        <button id="btn-close" class="close" aria-label="Close"><svg viewBox="0 0 10 10"><path d="M2 2l6 6M8 2l-6 6" /></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="lockup in" aria-label="Core">
+        <svg class="mark lockup-mark" viewBox="0 0 100 100">{{SHARDS}}<path class="core" d="{{CORE}}" /></svg>
+        <svg class="lockup-word" viewBox="{{WORD_VB}}"><path d="{{WORD_D}}" /></svg>
+      </div>
+
+      <p class="tagline in">Fabric <span id="mc-version">1.21.11</span> · Clean PvP client</p>
+
+      <div class="actions in">
+        <button id="btn-play" class="play" disabled>
+          <span class="play-fill" id="play-fill"></span>
+          <svg class="mark loader" viewBox="0 0 100 100" aria-hidden="true">{{SHARDS}}<path class="core" d="{{CORE}}" /></svg>
+          <span class="play-label" id="play-label">Loading</span>
+        </button>
+        <button id="btn-settings" class="icon-btn" aria-label="Settings">
+          <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
+        </button>
+      </div>
+      <p class="status in" id="status">&nbsp;</p>
+    </section>
+  </main>
+
+  <footer class="foot in">
+    <button class="link" id="btn-console">Console</button>
+    <span id="app-version"></span>
+  </footer>
+
+  <div class="drawer" id="console" hidden>
+    <div class="drawer-head"><span>Console</span><button id="btn-console-close" class="link">Close</button></div>
+    <pre id="log"></pre>
+  </div>
+
+  <div class="modal" id="settings" hidden>
+    <div class="modal-card" role="dialog" aria-labelledby="settings-title">
+      <div class="modal-head">
+        <h2 id="settings-title">Settings</h2>
+        <button class="link" id="btn-settings-close">Done</button>
+      </div>
+
+      <div class="field">
+        <label for="ram">Memory <span id="ram-value"></span></label>
+        <input type="range" id="ram" min="2" max="16" step="1" />
+      </div>
+
+      <div class="field">
+        <p class="field-title">Performance mods</p>
+        <div id="mod-list" class="toggles"></div>
+      </div>
+
+      <div class="field">
+        <label for="quick-join">Join a server on launch</label>
+        <div class="inline">
+          <input type="text" id="quick-join" placeholder="play.example.net" spellcheck="false" />
+          <label class="switch"><input type="checkbox" id="quick-join-on" aria-label="Join on launch" /><span></span></label>
+        </div>
+      </div>
+
+      <div class="field row">
+        <span>Hide launcher while playing</span>
+        <label class="switch"><input type="checkbox" id="close-on-launch" aria-label="Hide launcher while playing" /><span></span></label>
+      </div>
+
+      <div class="modal-foot">
+        <button class="btn" id="btn-folder">Open game folder</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

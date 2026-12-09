@@ -1,0 +1,97 @@
+# Core Client
+
+A clean Minecraft **Java 1.21.11** client: your own launcher, plus a Fabric client mod.
+
+```
+CoreClient/
+├─ client-mod/        Fabric mod (menu, HUD, keystrokes, zoom, toggle sprint)
+├─ launcher/          Electron launcher (Microsoft login, auto-installs everything)
+├─ brand/            Logo: mark, wordmark, lockup, app icon (SVG + PNG) and the scripts that build them
+├─ previews/         GIFs of the launcher and in-game intro animations
+├─ build-all.bat      One click: builds the mod, bundles it, makes the installer
+└─ run-launcher-dev.bat  Runs the launcher without packaging (for tweaking)
+```
+
+## Auto-updates (how it works)
+
+- **`ItzSkrics/core-client` (private):** holds the code.
+- **`ItzSkrics/core-client-releases` (public):** holds only the installers and mod jars.
+
+**Every push to `main` builds a new version.** The workflow compiles the mod, builds the Windows installer, numbers it `1.0.<build number>`, and publishes both as a release in the public repo.
+
+- **Install once:** download `CoreClient-Setup-….exe` from github.com/ItzSkrics/core-client-releases/releases.
+- **After that it updates itself:** the launcher checks on start and every 15 minutes. It downloads updates in the background and shows **"Update ready · Restart"** in the title bar. If you don't click it, the update installs when you close the launcher.
+- **Mod updates arrive even sooner:** each time you press Play, the launcher grabs the newest client mod.
+
+### One-time setup
+
+1. **Create the public repo:** go to github.com/new, name it `core-client-releases`, set it to **Public**, and tick **Add a README** so it isn't empty.
+2. **Create a token:** go to github.com/settings/personal-access-tokens/new.
+   - **Token name:** `core-client releases`. **Expiration:** 1 year, or "No expiration".
+   - **Repository access:** Only select repositories → `core-client-releases`.
+   - **Permissions:** Repository permissions → **Contents: Read and write**.
+   - Click **Generate token** and copy it.
+3. **Add the token to the private repo:** go to github.com/ItzSkrics/core-client/settings/secrets/actions, then **New repository secret**. Name it `RELEASES_TOKEN`, paste the token as the value, and save.
+4. **Run a build:** go to the **Actions** tab, open **Build & release Core Client**, and click **Run workflow**. Every push after that publishes automatically.
+
+Until the token is set up, builds still run. You can download the installer from each run's **Artifacts** section, but those builds won't auto-update.
+
+## Build it locally (optional)
+
+You need two free tools installed once:
+
+1. **Java 21 JDK**: https://adoptium.net (Temurin 21)
+2. **Node.js LTS**: https://nodejs.org
+
+Then double-click **`build-all.bat`**. Builds made this way don't auto-update; only builds published through GitHub do.
+
+## Logo & animations
+
+The mark is four light shards around a star. The star always takes the **theme accent color**: cyan in the launcher, and whatever accent you pick in-game.
+
+The intro plays in the same order in the launcher splash and the in-game main menu:
+1. The shards fly in one after another and turn into place.
+2. The star pops in with the accent color and a flash of glow.
+3. The logo zooms in.
+4. **CORE** fades in underneath. In game, the buttons then rise in.
+
+In the launcher you can click the splash to skip it. In game, the full intro plays once per session; after that the menu just fades in. While the game is getting ready, a small version of the logo pulses inside the Play button.
+
+Logo files are in `brand/`. To change the logo, edit `brand/mark.py` (shape) or `brand/word.py` (text). Then run `brand/build.py` followed by `brand/make_launcher_html.py`; this rebuilds the SVGs, icons, in-game textures and the launcher page.
+
+## What players get
+
+**Launcher**
+- Sign in with Microsoft (the session is saved, encrypted)
+- Installs Java 21, Fabric and the client mod automatically. Players don't need anything installed.
+- Keeps performance mods updated from Modrinth: Sodium, Lithium, FerriteCore, Entity Culling, ImmediatelyFast (Iris shaders can be turned on)
+- Memory slider, tuned G1 JVM flags, "join a server on launch", console view
+- Mods players add to the `mods` folder themselves are never touched
+
+**In game**
+- Custom main menu with the animated logo intro
+- HUD: FPS, CPS, ping, coordinates, direction, armor and durability, server IP, clock, sprint status
+- Keystrokes: WASD, LMB/RMB with CPS, and space, with smooth press fades
+- **HUD editor:** drag modules anywhere (snaps to center), right-click to hide
+- **Zoom:** hold `C` · **Toggle sprint** · 6 accent colors · HUD opacity · text shadow
+- **Right Shift** or the "Core" button in the pause menu opens settings
+- Settings save to `config/core-client.json`
+
+The game files live in `%APPDATA%\.coreclient` (the launcher has an "Open game folder" button).
+
+## Customising
+
+| Want to change | File |
+|---|---|
+| Accent colors / menu colors | `client-mod/.../ui/Theme.java` |
+| Main menu layout | `client-mod/.../screen/CoreMenuScreen.java` |
+| Add a HUD module | `client-mod/.../hud/Hud.java` (add a `TextModule` line) |
+| Launcher look | `launcher/src/ui/style.css` |
+| Bundled performance mods | `MODS` list in `launcher/src/installer.js` |
+| Version number | `client-mod/gradle.properties` and `launcher/package.json` |
+
+## Notes
+
+- The mod was written against Fabric's 1.21.11 mappings (Yarn `1.21.11+build.6`, Fabric API `0.141.7`), but it hasn't been compiled yet. If `gradlew build` reports an error, paste it to Claude.
+- Windows may show a SmartScreen warning the first time because the installer isn't code-signed. Click "More info → Run anyway".
+- Everything here is cosmetic or a vanilla-equivalent feature (no reach, no autoclicker), so it's safe on servers that allow clients like Lunar and Feather.

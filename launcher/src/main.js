@@ -1,0 +1,253 @@
+// Core Launcher: Electron main process.
+const { app, BrowserWindow, ipcMain, shell, safeStorage } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const os = require('os');
+const { Auth } = require('msmc');
+const { Client } = require('minecraft-launcher-core');
+const installer = require('./installer');
+const { autoUpdater } = require('electron-updater');
+const UPDATE = require('./update-config.json');
+
+const ROOT = path.join(app.getPath('appData'), '.coreclient');
+const SETTINGS_FILE = path.join(ROOT, 'launcher-settings.json');
+const ACCOUNT_FILE = path.join(ROOT, 'account.dat');
+const BUNDLED_MODS = app.isPackaged
+  ? path.join(process.resourcesPath, 'mods')
+  : path.join(__dirname, '..', 'mods');
+
+const TOTAL_GB = Math.floor(os.totalmem() / 1024 ** 3);
+const DEFAULTS = {
+  ramGb: Math.max(2, Math.min(6, Math.floor(TOTAL_GB / 3))),
+  closeOnLaunch: false,
+  quickJoin: '',
+  quickJoinEnabled: false,
+  mods: {},
+};
+
+let win;
+let account = null; // { name, uuid, mclc } for the signed-in player
+let gameRunning = false;
+
+// ---------- settings & account storage ----------
+function loadSettings() {
+  try { return { ...DEFAULTS, ...JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8')) }; } catch { return { ...DEFAULTS }; }
+}
+function saveSettings(s) {
+  fs.mkdirSync(ROOT, { recursive: true });
+  fs.writeFileSync(SETTINGS_FILE, JSON.stringify(s, null, 2));
+}
+function saveRefreshToken(token) {
+  fs.mkdirSync(ROOT, { recursive: true });
+  const data = safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(token) : Buffer.from(token, 'utf8');
+  fs.writeFileSync(ACCOUNT_FILE, data);
+}
+function readRefreshToken() {
+  if (!fs.existsSync(ACCOUNT_FILE)) return null;
+  const data = fs.readFileSync(ACCOUNT_FILE);
+  try {
+    return safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(data) : data.toString('utf8');
+  } catch { return null; }
+}
+
+async function finishLogin(xbox) {
+  const mc = await xbox.getMinecraft();
+  if (!mc.profile) throw new Error('This Microsoft account does not own Minecraft: Java Edition.');
+  saveRefreshToken(xbox.save());
+  account = { name: mc.profile.name, uuid: mc.profile.id, mclc: mc.mclc() };
+  return publicAccount();
+}
+function publicAccount() {
+  return account ? { name: account.name, uuid: account.uuid } : null;
+}
+
+// ---------- window ----------
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1040,
+    height: 640,
+    minWidth: 860,
+    minHeight: 560,
+    frame: false,
+    backgroundColor: '#0b0d12',
+    show: false,
+    icon: path.join(__dirname, '..', 'build', 'icon.png'),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  win.loadFile(path.join(__dirname, 'ui', 'index.html'));
+  win.once('ready-to-show', () => win.show());
+  // open external links in the default browser
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://')) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+}
+
+// ---------- self-update (GitHub Releases) ----------
+let updateReady = null;
+function setupAutoUpdate() {
+  if (!app.isPackaged || UPDATE.owner === 'OWNER') return;
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('update-available', (i) => { log(`Launcher update ${i.version} found, downloading…`); send('update', { state: 'downloading', version: i.version }); });
+  autoUpdater.on('download-progress', (p) => send('update', { state: 'downloading', percent: p.percent }));
+  autoUpdater.on('update-downloaded', (i) => { updateReady = i.version; send('update', { state: 'ready', version: i.version }); });
+  autoUpdater.on('error', (e) => log(`Update check failed: ${e.message || e}`));
+  const check = () => autoUpdater.checkForUpdates().catch(() => {});
+  check();
+  setInterval(check, 15 * 60 * 1000);
+}
+
+ipcMain.handle('install-update', () => {
+  if (updateReady && !gameRunning) autoUpdater.quitAndInstall(true, true);
+});
+
+const send = (channel, payload) => { if (win && !win.isDestroyed()) win.webContents.send(channel, payload); };
+const log = (msg) => send('log', msg);
+const progress = (label, value) => send('progress', { label, value });
+
+// ---------- IPC ----------
+ipcMain.handle('init', async () => {
+  const settings = loadSettings();
+  let restoreError = null;
+  const refresh = readRefreshToken();
+  if (refresh) {
+    try {
+      const xbox = await new Auth('select_account').refresh(refresh);
+      await finishLogin(xbox);
+    } catch (err) {
+      restoreError = 'Session expired, please sign in again.';
+      log(`Could not restore session: ${err.message || err}`);
+    }
+  }
+  return {
+    account: publicAccount(),
+    settings,
+    totalGb: TOTAL_GB,
+    mods: installer.MODS,
+    mcVersion: installer.MC_VERSION,
+    version: app.getVersion(),
+    restoreError,
+    updateReady,
+  };
+});
+
+ipcMain.handle('login', async () => {
+  try {
+    const xbox = await new Auth('select_account').launch('electron', {
+      width: 500, height: 650, resizable: false, title: 'Sign in with Microsoft', backgroundColor: '#0b0d12',
+    });
+    return { ok: true, account: await finishLogin(xbox) };
+  } catch (err) {
+    const msg = String(err && err.message ? err.message : err);
+    if (msg.includes('gui.closed')) return { ok: false, cancelled: true };
+    return { ok: false, error: msg };
+  }
+});
+
+ipcMain.handle('logout', async () => {
+  account = null;
+  fs.rmSync(ACCOUNT_FILE, { force: true });
+  return true;
+});
+
+ipcMain.handle('save-settings', async (_e, s) => {
+  const merged = { ...loadSettings(), ...s };
+  saveSettings(merged);
+  return merged;
+});
+
+ipcMain.handle('open-folder', async () => {
+  fs.mkdirSync(ROOT, { recursive: true });
+  shell.openPath(ROOT);
+});
+
+ipcMain.handle('launch', async () => {
+  if (gameRunning) return { ok: false, error: 'The game is already running.' };
+  if (!account) return { ok: false, error: 'Sign in first.' };
+  const settings = loadSettings();
+  gameRunning = true;
+  send('state', 'preparing');
+  try {
+    fs.mkdirSync(ROOT, { recursive: true });
+
+    // Refresh the Minecraft token if it is close to expiring
+    try {
+      const xbox = await new Auth('select_account').refresh(readRefreshToken());
+      await finishLogin(xbox);
+    } catch (err) {
+      log(`Token refresh skipped: ${err.message || err}`);
+    }
+
+    progress('Preparing Java', 0);
+    const javaPath = await installer.ensureJava(ROOT, log, progress);
+    progress('Installing Fabric', 0);
+    const fabricId = await installer.ensureFabric(ROOT, log);
+    await installer.ensureMods(ROOT, settings, BUNDLED_MODS, log, progress, UPDATE);
+    await installer.ensureOptions(ROOT);
+
+    const ram = Math.max(1, Math.min(TOTAL_GB - 1 || 1, settings.ramGb));
+    const opts = {
+      root: ROOT,
+      javaPath,
+      authorization: account.mclc,
+      version: { number: installer.MC_VERSION, type: 'release', custom: fabricId },
+      memory: { max: `${ram}G`, min: `${Math.min(ram, 2)}G` },
+      customArgs: [
+        '-XX:+UseG1GC', '-XX:+ParallelRefProcEnabled', '-XX:MaxGCPauseMillis=200',
+        '-XX:+UnlockExperimentalVMOptions', '-XX:+DisableExplicitGC', '-XX:+AlwaysPreTouch',
+        '-XX:G1NewSizePercent=30', '-XX:G1MaxNewSizePercent=40', '-XX:G1HeapRegionSize=8M',
+        '-XX:G1ReservePercent=20', '-XX:InitiatingHeapOccupancyPercent=15',
+      ],
+      overrides: { detached: false },
+    };
+    if (settings.quickJoinEnabled && settings.quickJoin.trim()) {
+      opts.quickPlay = { type: 'multiplayer', identifier: settings.quickJoin.trim() };
+    }
+
+    const launcher = new Client();
+    launcher.on('debug', (m) => log(String(m)));
+    launcher.on('data', (m) => log(String(m).trimEnd()));
+    launcher.on('progress', (p) => {
+      if (p && p.total) progress(`Downloading ${p.type}`, p.task / p.total);
+    });
+    launcher.on('close', (code) => {
+      gameRunning = false;
+      send('state', 'idle');
+      log(`Game closed (exit code ${code}).`);
+      if (settings.closeOnLaunch && win && !win.isDestroyed()) win.show();
+    });
+
+    progress('Starting Minecraft', 1);
+    const proc = await launcher.launch(opts);
+    if (!proc) throw new Error('Minecraft failed to start. Open the console for details.');
+    send('state', 'running');
+    if (settings.closeOnLaunch) win.hide();
+    return { ok: true };
+  } catch (err) {
+    gameRunning = false;
+    send('state', 'idle');
+    log(`Error: ${err.stack || err}`);
+    return { ok: false, error: err.message || String(err) };
+  }
+});
+
+ipcMain.on('window', (_e, action) => {
+  if (!win) return;
+  if (action === 'minimize') win.minimize();
+  if (action === 'close') win.close();
+});
+
+// ---------- app lifecycle ----------
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => { if (win) { win.show(); win.focus(); } });
+  app.whenReady().then(() => { createWindow(); setupAutoUpdate(); });
+  app.on('window-all-closed', () => app.quit());
+}

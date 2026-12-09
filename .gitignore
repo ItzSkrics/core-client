@@ -1,0 +1,6 @@
+client-mod/.gradle/
+client-mod/build/
+client-mod/run/
+launcher/node_modules/
+launcher/dist/
+launcher/mods/*.jar
