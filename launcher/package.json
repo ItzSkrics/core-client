@@ -70,8 +70,8 @@
     },
     "publish": {
       "provider": "github",
-      "owner": "OWNER",
-      "repo": "core-client",
+      "owner": "ItzSkrics",
+      "repo": "core-client-releases",
       "releaseType": "release"
     }
   }
