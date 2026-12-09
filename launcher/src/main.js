@@ -112,19 +112,38 @@ function createWindow() {
 
 // ---------- self-update (GitHub Releases) ----------
 let updateReady = null;
+let updaterReady = false;
 function setupAutoUpdate() {
-  if (!app.isPackaged || UPDATE.owner === 'OWNER') return;
+  if (updaterReady || !app.isPackaged || UPDATE.owner === 'OWNER') return;
+  updaterReady = true;
   const { autoUpdater } = updater();
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.on('update-available', (i) => { log(`Launcher update ${i.version} found, downloading…`); send('update', { state: 'downloading', version: i.version }); });
   autoUpdater.on('download-progress', (p) => send('update', { state: 'downloading', percent: p.percent }));
   autoUpdater.on('update-downloaded', (i) => { updateReady = i.version; send('update', { state: 'ready', version: i.version }); });
-  autoUpdater.on('error', (e) => log(`Update check failed: ${e.message || e}`));
+  autoUpdater.on('update-not-available', () => send('update', { state: 'none' }));
+  autoUpdater.on('error', (e) => { log(`Update check failed: ${e.message || e}`); send('update', { state: 'error' }); });
   const check = () => autoUpdater.checkForUpdates().catch(() => {});
   check();
   setInterval(check, 15 * 60 * 1000);
 }
+
+// "Check for updates" button
+ipcMain.handle('check-update', async () => {
+  if (!app.isPackaged) return { state: 'dev' };
+  if (UPDATE.owner === 'OWNER') return { state: 'off' };
+  if (updateReady) return { state: 'ready', version: updateReady };
+  setupAutoUpdate();
+  try {
+    const r = await updater().autoUpdater.checkForUpdates();
+    const latest = r && r.updateInfo && r.updateInfo.version;
+    if (!latest || latest === app.getVersion()) return { state: 'none' };
+    return { state: 'downloading', version: latest };
+  } catch (err) {
+    return { state: 'error', error: err.message || String(err) };
+  }
+});
 
 ipcMain.handle('install-update', () => {
   if (updateReady && !gameRunning) updater().autoUpdater.quitAndInstall(true, true);

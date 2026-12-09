@@ -4,8 +4,9 @@ name: Build & release Core Client
 # The code stays in this private repo; installers and mod jars are published as releases
 # in the PUBLIC repo <owner>/core-client-releases, which installed launchers update from.
 #
-# One-time setup (see README): create the public repo "core-client-releases" and add a
-# repository secret RELEASES_TOKEN (fine-grained token with Contents: read & write on it).
+# Auto-updates need public downloads. Either make this repo public (releases then go
+# here, no setup), or keep it private and add a RELEASES_TOKEN secret so releases go to
+# the public repo <owner>/core-client-releases (see README).
 # Until then builds still run, and the installer is downloadable from the run's Artifacts.
 on:
   push:
@@ -44,8 +45,11 @@ jobs:
   launcher:
     needs: mod
     runs-on: windows-latest
+    permissions:
+      contents: write
     env:
       RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+      IS_PUBLIC: ${{ github.event.repository.private == false }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,42 +59,59 @@ jobs:
         with:
           name: core-client-mod
           path: launcher/mods
-      - name: Point the updater at the public releases repo
+
+      # Where releases go:
+      #  - this repo is public  -> publish here with the built-in token (no setup)
+      #  - private + RELEASES_TOKEN -> publish to the public <owner>/core-client-releases
+      #  - otherwise -> build only (installer in this run's Artifacts)
+      - name: Pick release target
+        id: target
+        shell: bash
+        run: |
+          if [ "$IS_PUBLIC" = "true" ]; then
+            echo "repo=${{ github.event.repository.name }}" >> $GITHUB_OUTPUT
+            echo "token=builtin" >> $GITHUB_OUTPUT
+          elif [ -n "$RELEASES_TOKEN" ]; then
+            echo "repo=${{ env.RELEASES_REPO }}" >> $GITHUB_OUTPUT
+            echo "token=secret" >> $GITHUB_OUTPUT
+          else
+            echo "repo=${{ env.RELEASES_REPO }}" >> $GITHUB_OUTPUT
+            echo "token=none" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Point the updater at the release repo
         working-directory: launcher
         shell: bash
         run: |
-          echo "{ \"owner\": \"${{ github.repository_owner }}\", \"repo\": \"${{ env.RELEASES_REPO }}\" }" > src/update-config.json
+          echo "{ \"owner\": \"${{ github.repository_owner }}\", \"repo\": \"${{ steps.target.outputs.repo }}\" }" > src/update-config.json
+          node -e "const f='package.json',p=require('./'+f);p.build.publish={provider:'github',owner:'${{ github.repository_owner }}',repo:'${{ steps.target.outputs.repo }}',releaseType:'release'};require('fs').writeFileSync(f,JSON.stringify(p,null,2))"
           npm version ${{ env.VERSION }} --no-git-tag-version --allow-same-version
           npm install
 
       - name: Build installer and publish release
-        if: env.RELEASES_TOKEN != ''
+        if: steps.target.outputs.token != 'none'
         working-directory: launcher
         shell: bash
         env:
-          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
-        run: |
-          npx electron-builder --win --publish always \
-            -c.publish.provider=github \
-            -c.publish.owner=${{ github.repository_owner }} \
-            -c.publish.repo=${{ env.RELEASES_REPO }} \
-            -c.publish.releaseType=release
+          GH_TOKEN: ${{ steps.target.outputs.token == 'builtin' && secrets.GITHUB_TOKEN || secrets.RELEASES_TOKEN }}
+        run: npx electron-builder --win --publish always
+
       - name: Attach the client mod and notes to the release
-        if: env.RELEASES_TOKEN != ''
+        if: steps.target.outputs.token != 'none'
         shell: bash
         env:
-          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          GH_TOKEN: ${{ steps.target.outputs.token == 'builtin' && secrets.GITHUB_TOKEN || secrets.RELEASES_TOKEN }}
         run: |
-          R=${{ github.repository_owner }}/${{ env.RELEASES_REPO }}
+          R=${{ github.repository_owner }}/${{ steps.target.outputs.repo }}
           gh release upload "v${{ env.VERSION }}" launcher/mods/core-client-${{ env.VERSION }}.jar --clobber --repo "$R"
           gh release edit "v${{ env.VERSION }}" --repo "$R" --notes "$(git log -1 --pretty=%B)"
 
-      - name: Build installer only (no RELEASES_TOKEN yet)
-        if: env.RELEASES_TOKEN == ''
+      - name: Build installer only (updates not set up yet)
+        if: steps.target.outputs.token == 'none'
         working-directory: launcher
         shell: bash
         run: |
-          echo "::warning::RELEASES_TOKEN is not set, so this build is not published and won't auto-update. See README > One-time setup."
+          echo "::warning::Not published. Make this repo public, or add RELEASES_TOKEN (see README), to turn on auto-updates."
           npx electron-builder --win --publish never
 
       - uses: actions/upload-artifact@v4

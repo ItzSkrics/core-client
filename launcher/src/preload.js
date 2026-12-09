@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('coreApi', {
   saveSettings: (s) => ipcRenderer.invoke('save-settings', s),
   openFolder: () => ipcRenderer.invoke('open-folder'),
   installUpdate: () => ipcRenderer.invoke('install-update'),
+  checkUpdate: () => ipcRenderer.invoke('check-update'),
   window: (action) => ipcRenderer.send('window', action),
   on: (channel, fn) => {
     if (['log', 'progress', 'state', 'update'].includes(channel)) {

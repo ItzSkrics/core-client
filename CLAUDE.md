@@ -3,7 +3,7 @@
 Owner: ItzSkrics. Core Client is a Minecraft Java 1.21.11 client: an Electron launcher (`launcher/`) and a Fabric client mod (`client-mod/`, Yarn 1.21.11+build.6, Fabric API 0.141.7+1.21.11, package `dev.coreclient`).
 
 ## How updates ship
-- Pushing to `main` runs `.github/workflows/build.yml`. It builds version `1.0.<run number>` and publishes it to the public repo `ItzSkrics/core-client-releases`, using the `RELEASES_TOKEN` secret.
+- Pushing to `main` runs `.github/workflows/build.yml`, which builds version `1.0.<run number>`. Where it publishes: to this repo if the repo is public (built-in token); if private, to the public `ItzSkrics/core-client-releases` using the `RELEASES_TOKEN` secret; with neither, it only builds (installer in the run's Artifacts).
 - Installed launchers self-update from those releases (electron-updater) and download the newest mod jar on every Play.
 - So when the user asks for a change, the job is: edit, commit with a clear message (it becomes the release notes), push to `main`, then check the Actions run and report the result.
 

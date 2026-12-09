@@ -412,7 +412,37 @@ $('btn-mods-update').onclick = async () => {
 };
 
 // ---------- launcher updates ----------
+function setUpdateNote(text, cls = '') {
+  const n = $('update-note');
+  n.textContent = text;
+  n.className = 'update-note' + (cls ? ' ' + cls : '');
+}
+
+$('btn-check-update').onclick = async () => {
+  const b = $('btn-check-update');
+  if (b.dataset.ready === '1') { api.installUpdate(); return; }
+  b.disabled = true; b.textContent = 'Checking…';
+  const r = await api.checkUpdate();
+  b.disabled = false; b.textContent = 'Check for updates';
+  if (r.state === 'none') setUpdateNote(`You're on the latest version (v${$('app-version').textContent.replace(/^v/, '')}).`, 'good');
+  else if (r.state === 'downloading') setUpdateNote(`Downloading v${r.version}…`, 'good');
+  else if (r.state === 'ready') showUpdate(r);
+  else if (r.state === 'dev') setUpdateNote('Updates only work in the installed launcher.');
+  else if (r.state === 'off') setUpdateNote('Updates are not set up for this build.', 'bad');
+  else setUpdateNote(`Couldn't check: ${r.error || 'no connection'}`, 'bad');
+};
+
 function showUpdate(u) {
+  if (u.state === 'none') { setUpdateNote("You're on the latest version.", 'good'); return; }
+  if (u.state === 'error') return;
+  if (u.state === 'ready') {
+    setUpdateNote(`v${u.version} is ready.`, 'good');
+    const b = $('btn-check-update');
+    b.dataset.ready = '1';
+    b.textContent = 'Restart to update';
+  } else if (u.percent != null) {
+    setUpdateNote(`Downloading update · ${Math.round(u.percent)}%`, 'good');
+  }
   const chip = $('update-chip');
   chip.hidden = false;
   if (u.state === 'ready') {

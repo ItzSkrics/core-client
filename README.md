@@ -23,7 +23,12 @@ CoreClient/
 - **After that it updates itself:** the launcher checks on start and every 15 minutes. It downloads updates in the background and shows **"Update ready · Restart"** in the title bar. If you don't click it, the update installs when you close the launcher.
 - **Mod updates arrive even sooner:** each time you press Play, the launcher grabs the newest client mod.
 
-### One-time setup
+### One-time setup: pick ONE
+
+**A. Easiest: make this repo public.** Go to github.com/ItzSkrics/core-client/settings, scroll down to **Danger Zone**, click **Change visibility** and choose **Public**. Releases are then published in this repo, with no token needed. Anyone could read the code, but nobody can change it.
+
+**B. Keep the code private:**
+
 
 1. **Create the public repo:** go to github.com/new, name it `core-client-releases`, set it to **Public**, and tick **Add a README** so it isn't empty.
 2. **Create a token:** go to github.com/settings/personal-access-tokens/new.

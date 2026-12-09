@@ -334,3 +334,7 @@ select option { background: #151922; color: var(--text); }
 .install .loader, .empty .loader { display: block; }
 .install .loader { width: 14px; height: 14px; }
 .empty .loader { width: 36px; height: 36px; margin: 0 auto 12px; }
+
+.update-note { display: block; margin-top: 3px; font-size: 11.5px; font-weight: 400; color: var(--dim); }
+.update-note.good { color: var(--accent); }
+.update-note.bad { color: #ff9aa6; }
