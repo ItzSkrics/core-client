@@ -2,7 +2,7 @@
 setlocal
 title Core Client build
 echo.
-echo  == 1/3  Building the client mod (needs Java 21 JDK) ==
+echo  == 1/3  Building the client mod (needs Java 25 JDK) ==
 cd /d "%~dp0client-mod"
 call gradlew.bat build
 if errorlevel 1 goto fail

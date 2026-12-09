@@ -40,7 +40,7 @@ Until the token is set up, builds still run. You can download the installer from
 
 You need two free tools installed once:
 
-1. **Java 21 JDK**: https://adoptium.net (Temurin 21)
+1. **Java 25 JDK**: https://adoptium.net (Temurin 25). The build tools need 25; the mod still runs on Java 21
 2. **Node.js LTS**: https://nodejs.org
 
 Then double-click **`build-all.bat`**. Builds made this way don't auto-update; only builds published through GitHub do.
