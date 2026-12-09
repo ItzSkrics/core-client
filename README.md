@@ -62,6 +62,8 @@ Logo files are in `brand/`. To change the logo, edit `brand/mark.py` (shape) or 
 ## What players get
 
 **Launcher**
+- **Mods page (Modrinth):** search every Fabric 1.21.11 mod and filter by category or sort order. Installing pulls in required dependencies automatically. You can switch mods on and off or remove them, and mods you drop into the folder yourself show up too. Modrinth mods update when you press Play, or when you click "Check for updates".
+- **Themes:** Cyan, Violet, Rose, Mint, Amber and Ice. The theme recolours the whole launcher, including the logo intro, the glow and the loading animation. By default the game's accent colour follows the launcher theme; you can turn that off in Settings.
 - Sign in with Microsoft (the session is saved, encrypted)
 - Installs Java 21, Fabric and the client mod automatically. Players don't need anything installed.
 - Keeps performance mods updated from Modrinth: Sodium, Lithium, FerriteCore, Entity Culling, ImmediatelyFast (Iris shaders can be turned on)

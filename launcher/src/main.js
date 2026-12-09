@@ -8,6 +8,8 @@ const { Client } = require('minecraft-launcher-core');
 const installer = require('./installer');
 const { autoUpdater } = require('electron-updater');
 const UPDATE = require('./update-config.json');
+const THEMES = require('./themes.json');
+const { Modrinth } = require('./modrinth');
 
 const ROOT = path.join(app.getPath('appData'), '.coreclient');
 const SETTINGS_FILE = path.join(ROOT, 'launcher-settings.json');
@@ -23,9 +25,23 @@ const DEFAULTS = {
   quickJoin: '',
   quickJoinEnabled: false,
   mods: {},
+  theme: 'cyan',
+  syncTheme: true,       // use the launcher theme as the in-game accent too
+  autoUpdateMods: true,  // update Modrinth mods when pressing Play
 };
+const themeOf = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 let win;
+const modrinth = new Modrinth({
+  root: ROOT,
+  mcVersion: installer.MC_VERSION,
+  managed: installer.MODS,
+  getSettings: () => loadSettings(),
+  setManaged: (slug, on) => {
+    const s = loadSettings();
+    saveSettings({ ...s, mods: { ...s.mods, [slug]: on } });
+  },
+});
 let account = null; // { name, uuid, mclc } for the signed-in player
 let gameRunning = false;
 
@@ -69,7 +85,7 @@ function createWindow() {
     minWidth: 860,
     minHeight: 560,
     frame: false,
-    backgroundColor: '#0b0d12',
+    backgroundColor: themeOf(loadSettings().theme).bg,
     show: false,
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: {
@@ -130,6 +146,7 @@ ipcMain.handle('init', async () => {
     settings,
     totalGb: TOTAL_GB,
     mods: installer.MODS,
+    themes: THEMES,
     mcVersion: installer.MC_VERSION,
     version: app.getVersion(),
     restoreError,
@@ -162,6 +179,45 @@ ipcMain.handle('save-settings', async (_e, s) => {
   return merged;
 });
 
+// theme is read synchronously by the preload so the splash starts in the right color
+ipcMain.on('get-theme', (e) => { e.returnValue = themeOf(loadSettings().theme); });
+
+// ---------- Modrinth ----------
+const modsCall = (fn) => async (_e, ...args) => {
+  try { return { ok: true, data: await fn(...args) }; } catch (err) { return { ok: false, error: err.message || String(err) }; }
+};
+ipcMain.handle('mods-search', modsCall((params) => modrinth.search(params)));
+ipcMain.handle('mods-install', modsCall(async (projectId) => {
+  if (gameRunning) throw new Error('Close the game before changing mods.');
+  return modrinth.install(projectId, log);
+}));
+ipcMain.handle('mods-list', modsCall(() => modrinth.list()));
+ipcMain.handle('mods-toggle', modsCall(async (file, on) => {
+  if (gameRunning) throw new Error('Close the game before changing mods.');
+  return modrinth.setEnabled(file, on);
+}));
+ipcMain.handle('mods-remove', modsCall(async (file) => {
+  if (gameRunning) throw new Error('Close the game before changing mods.');
+  return modrinth.remove(file);
+}));
+ipcMain.handle('mods-update', modsCall(() => modrinth.updateAll(log)));
+ipcMain.handle('open-mods-folder', async () => {
+  const dir = path.join(ROOT, 'mods');
+  fs.mkdirSync(dir, { recursive: true });
+  shell.openPath(dir);
+});
+
+/** Writes the launcher theme into the client mod's config so the game uses the same accent. */
+function syncThemeToGame(settings) {
+  if (settings.syncTheme === false) return;
+  const file = path.join(ROOT, 'config', 'core-client.json');
+  let cfg = {};
+  try { cfg = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* first launch */ }
+  cfg.accent = themeOf(settings.theme).game;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
+}
+
 ipcMain.handle('open-folder', async () => {
   fs.mkdirSync(ROOT, { recursive: true });
   shell.openPath(ROOT);
@@ -188,8 +244,16 @@ ipcMain.handle('launch', async () => {
     const javaPath = await installer.ensureJava(ROOT, log, progress);
     progress('Installing Fabric', 0);
     const fabricId = await installer.ensureFabric(ROOT, log);
-    await installer.ensureMods(ROOT, settings, BUNDLED_MODS, log, progress, UPDATE);
+    await installer.ensureMods(ROOT, loadSettings(), BUNDLED_MODS, log, progress, UPDATE);
+    if (settings.autoUpdateMods !== false) {
+      progress('Updating your mods', null);
+      try {
+        const up = await modrinth.updateAll(log);
+        if (up.length) log(`Updated: ${up.join(', ')}`);
+      } catch (err) { log(`Mod updates skipped: ${err.message}`); }
+    }
     await installer.ensureOptions(ROOT);
+    syncThemeToGame(settings);
 
     const ram = Math.max(1, Math.min(TOTAL_GB - 1 || 1, settings.ramGb));
     const opts = {

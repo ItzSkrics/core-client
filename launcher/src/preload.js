@@ -1,6 +1,16 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('coreApi', {
+  theme: ipcRenderer.sendSync('get-theme'),
+  mods: {
+    search: (params) => ipcRenderer.invoke('mods-search', params),
+    install: (id) => ipcRenderer.invoke('mods-install', id),
+    list: () => ipcRenderer.invoke('mods-list'),
+    toggle: (file, on) => ipcRenderer.invoke('mods-toggle', file, on),
+    remove: (file) => ipcRenderer.invoke('mods-remove', file),
+    update: () => ipcRenderer.invoke('mods-update'),
+    openFolder: () => ipcRenderer.invoke('open-mods-folder'),
+  },
   init: () => ipcRenderer.invoke('init'),
   login: () => ipcRenderer.invoke('login'),
   logout: () => ipcRenderer.invoke('logout'),

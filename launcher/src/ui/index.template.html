@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://mc-heads.net data:; style-src 'self'; script-src 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://mc-heads.net https://cdn.modrinth.com data:; style-src 'self'; script-src 'self'" />
   <title>Core Client</title>
   <link rel="stylesheet" href="style.css" />
+  <script src="boot.js"></script>
 </head>
 <body class="booting">
 
@@ -61,7 +62,10 @@
           <svg class="mark loader" viewBox="0 0 100 100" aria-hidden="true">{{SHARDS}}<path class="core" d="{{CORE}}" /></svg>
           <span class="play-label" id="play-label">Loading</span>
         </button>
-        <button id="btn-settings" class="icon-btn" aria-label="Settings">
+        <button id="btn-mods" class="icon-btn" aria-label="Mods" title="Mods">
+          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><path d="M16.5 13.5v6M13.5 16.5h6" /></svg>
+        </button>
+        <button id="btn-settings" class="icon-btn" aria-label="Settings" title="Settings">
           <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
         </button>
       </div>
@@ -87,6 +91,16 @@
       </div>
 
       <div class="field">
+        <p class="field-title">Theme <span class="theme-name" id="theme-name"></span></p>
+        <div class="swatches" id="swatches" role="radiogroup" aria-label="Theme"></div>
+      </div>
+
+      <div class="field row">
+        <span>Use theme color in game</span>
+        <label class="switch"><input type="checkbox" id="sync-theme" aria-label="Use theme color in game" /><span></span></label>
+      </div>
+
+      <div class="field">
         <label for="ram">Memory <span id="ram-value"></span></label>
         <input type="range" id="ram" min="2" max="16" step="1" />
       </div>
@@ -105,6 +119,11 @@
       </div>
 
       <div class="field row">
+        <span>Update Modrinth mods when I press Play</span>
+        <label class="switch"><input type="checkbox" id="auto-update-mods" aria-label="Update Modrinth mods when I press Play" /><span></span></label>
+      </div>
+
+      <div class="field row">
         <span>Hide launcher while playing</span>
         <label class="switch"><input type="checkbox" id="close-on-launch" aria-label="Hide launcher while playing" /><span></span></label>
       </div>
@@ -112,6 +131,56 @@
       <div class="modal-foot">
         <button class="btn" id="btn-folder">Open game folder</button>
       </div>
+    </div>
+  </div>
+
+  <div class="modal" id="mods" hidden>
+    <div class="modal-card mods-card" role="dialog" aria-labelledby="mods-title">
+      <div class="modal-head">
+        <div class="tabs" role="tablist">
+          <h2 id="mods-title" class="sr-only">Mods</h2>
+          <button class="tab active" role="tab" id="tab-browse" aria-selected="true">Browse</button>
+          <button class="tab" role="tab" id="tab-installed" aria-selected="false">Installed <span class="count" id="installed-count"></span></button>
+        </div>
+        <button class="link" id="btn-mods-close">Done</button>
+      </div>
+
+      <section id="pane-browse" class="pane">
+        <div class="search-row">
+          <div class="search">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" /></svg>
+            <input type="text" id="mod-search" placeholder="Search Modrinth for Fabric 1.21.11 mods" spellcheck="false" />
+          </div>
+          <select id="mod-sort" aria-label="Sort by">
+            <option value="relevance">Relevance</option>
+            <option value="downloads">Downloads</option>
+            <option value="follows">Popular</option>
+            <option value="newest">Newest</option>
+            <option value="updated">Updated</option>
+          </select>
+        </div>
+        <div class="chips" id="mod-cats">
+          <button class="chip active" data-cat="">All</button>
+          <button class="chip" data-cat="optimization">Performance</button>
+          <button class="chip" data-cat="utility">Utility</button>
+          <button class="chip" data-cat="decoration">Visual</button>
+          <button class="chip" data-cat="social">Social</button>
+          <button class="chip" data-cat="library">Libraries</button>
+        </div>
+        <div class="mod-list" id="results"></div>
+        <button class="btn more" id="btn-more" hidden>Load more</button>
+      </section>
+
+      <section id="pane-installed" class="pane" hidden>
+        <div class="installed-head">
+          <span class="muted" id="installed-note"></span>
+          <div class="installed-actions">
+            <button class="btn" id="btn-mods-update">Check for updates</button>
+            <button class="btn" id="btn-mods-folder">Open mods folder</button>
+          </div>
+        </div>
+        <div class="mod-list" id="installed"></div>
+      </section>
     </div>
   </div>
 

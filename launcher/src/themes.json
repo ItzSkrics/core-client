@@ -1,0 +1,8 @@
+[
+  { "id": "cyan",   "name": "Cyan",   "accent": "#40E0FF", "rgb": "64, 224, 255",  "ink": "#061A20", "bg": "#0B0D12", "bg2": "#10141B", "game": 0 },
+  { "id": "violet", "name": "Violet", "accent": "#9B7BFF", "rgb": "155, 123, 255", "ink": "#120A26", "bg": "#0C0B13", "bg2": "#13111C", "game": 1 },
+  { "id": "rose",   "name": "Rose",   "accent": "#FF5C8A", "rgb": "255, 92, 138",  "ink": "#2A0812", "bg": "#100B0E", "bg2": "#181116", "game": 2 },
+  { "id": "mint",   "name": "Mint",   "accent": "#4DFFB0", "rgb": "77, 255, 176",  "ink": "#05231A", "bg": "#0A0F0E", "bg2": "#0F1715", "game": 3 },
+  { "id": "amber",  "name": "Amber",  "accent": "#FFB84D", "rgb": "255, 184, 77",  "ink": "#2A1A05", "bg": "#0F0D0A", "bg2": "#17130F", "game": 4 },
+  { "id": "ice",    "name": "Ice",    "accent": "#E8EEF7", "rgb": "232, 238, 247", "ink": "#0B0D12", "bg": "#0B0C0F", "bg2": "#121418", "game": 5 }
+]
