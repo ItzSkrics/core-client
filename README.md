@@ -110,6 +110,6 @@ The game files live in `%APPDATA%\.coreclient` (the launcher has an "Open game f
 
 ## Notes
 
-- The mod was written against Fabric's 1.21.11 mappings (Yarn `1.21.11+build.6`, Fabric API `0.141.7`), but it hasn't been compiled yet. If `gradlew build` reports an error, paste it to Claude.
+- Built against Fabric for 1.21.11 (Yarn `1.21.11+build.6`, Fabric API `0.141.7`). GitHub compiles it on every push.
 - Windows may show a SmartScreen warning the first time because the installer isn't code-signed. Click "More info → Run anyway".
 - Everything here is cosmetic or a vanilla-equivalent feature (no reach, no autoclicker), so it's safe on servers that allow clients like Lunar and Feather.
