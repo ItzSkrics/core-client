@@ -11,6 +11,9 @@ import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.option.Perspective;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
+import net.minecraft.client.render.entity.state.BipedEntityRenderState;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
@@ -150,12 +153,19 @@ public final class Emotes {
 
 	/** Relaxed bend used when an emote doesn't say how its elbows should look. */
 	private static final float RELAXED = 0.22f;
+	private static final float LEG = 12f; // leg length in model pixels (thigh 6 + shin 6)
 
-	/**
-	 * Elbow bends for a player right now (already faded in/out), for the bendy arm renderer.
-	 * Returns false when the player isn't emoting, in which case the vanilla arms are drawn.
-	 */
-	public static boolean elbows(int entityId, float[] out) {
+	/** Everything worked out from one emote frame, shared by the model mixin and the bendy limbs. */
+	public static final class Rig {
+		public float w, drop, legAdd, elbowR, elbowL, kneeR, kneeL;
+	}
+
+	private static final Rig RIG = new Rig();
+	private static final Quaternionf Q_TORSO = new Quaternionf(), Q_PART = new Quaternionf();
+	private static final Vector3f V = new Vector3f();
+
+	/** Pose for this player right now, or false when it isn't emoting. Fills POSE and the rig. */
+	private static boolean evaluate(int entityId, Rig r) {
 		Playing p = ACTIVE.get(entityId);
 		if (p == null) return false;
 		long now = System.nanoTime();
@@ -164,23 +174,39 @@ public final class Emotes {
 		Pose pose = POSE;
 		reset(pose);
 		p.emote.pose(pose, (now - p.start) / 1e9f);
-		out[0] = w * (Float.isNaN(pose.rElbow) ? RELAXED : pose.rElbow);
-		out[1] = w * (Float.isNaN(pose.lElbow) ? RELAXED : pose.lElbow);
+		r.w = w;
+		r.drop = pose.drop * w;
+		// keep the feet planted: thigh forward by a, shin back by 2a => hips drop by LEG * (1 - cos a)
+		float a = 0f;
+		if (pose.ik && r.drop > 0f) a = (float) Math.acos(Math.max(-1f, 1f - r.drop / LEG));
+		r.legAdd = -a;
+		r.kneeR = w * nz(pose.rKnee) + 2f * a;
+		r.kneeL = w * nz(pose.lKnee) + 2f * a;
+		r.elbowR = w * (Float.isNaN(pose.rElbow) ? RELAXED : pose.rElbow);
+		r.elbowL = w * (Float.isNaN(pose.lElbow) ? RELAXED : pose.lElbow);
 		return true;
 	}
 
-	/** Called from the model mixin after vanilla posed the player. */
-	public static void apply(BipedEntityModel<?> model, int entityId) {
-		Playing p = ACTIVE.get(entityId);
-		if (p == null) return;
-		long now = System.nanoTime();
-		float t = (now - p.start) / 1e9f;
-		float w = weight(p, now);
-		if (w <= 0f) return;
+	private static float nz(float f) {
+		return Float.isNaN(f) ? 0f : f;
+	}
 
+	/** Swimming, flying, riding or sneaking players keep their vanilla legs and torso. */
+	public static boolean grounded(BipedEntityRenderState s) {
+		return !s.isInSneakingPose && !s.hasVehicle && !s.isSwimming && !s.isGliding;
+	}
+
+	/** Joint bends for the bendy limb renderer, or false when the player isn't emoting. */
+	public static boolean limbs(int entityId, Rig out) {
+		return evaluate(entityId, out);
+	}
+
+	/** Called from the model mixin after vanilla posed the player. */
+	public static void apply(BipedEntityModel<?> model, int entityId, boolean grounded) {
+		Rig r = RIG;
+		if (!evaluate(entityId, r)) return;
 		Pose pose = POSE;
-		reset(pose);
-		p.emote.pose(pose, t);
+		float w = r.w;
 
 		if (pose.headAdditive) {
 			add(model.head, pose.headPitch, pose.headYaw, pose.headRoll, w);
@@ -193,10 +219,54 @@ public final class Emotes {
 		blend(model.rightLeg, pose.rLegPitch, pose.rLegYaw, pose.rLegRoll, w);
 		blend(model.leftLeg, pose.lLegPitch, pose.lLegYaw, pose.lLegRoll, w);
 
-		// the bendy arms (ArmFeature) are drawn instead of the straight vanilla ones
-		if (model instanceof PlayerEntityModel && CoreClient.CONFIG.emoteBendArms) {
+		boolean bendy = model instanceof PlayerEntityModel && CoreClient.CONFIG.emoteBendArms;
+		if (grounded) {
+			model.rightLeg.pitch += r.legAdd;
+			model.leftLeg.pitch += r.legAdd;
+			torso(model, r.drop);
+		}
+
+		// the bendy limbs (ArmFeature) are drawn instead of the stiff vanilla ones
+		if (bendy) {
 			model.rightArm.visible = false;
 			model.leftArm.visible = false;
+			if (grounded) {
+				model.rightLeg.visible = false;
+				model.leftLeg.visible = false;
+			}
+		}
+	}
+
+	/**
+	 * Turn the torso about the hips (not the neck, like vanilla), lower everything by the hip drop, and
+	 * carry the head and arms along so they stay attached to the shoulders whichever way the torso goes.
+	 */
+	private static void torso(BipedEntityModel<?> m, float drop) {
+		ModelPart body = m.body;
+		if (body.pitch == 0f && body.yaw == 0f && body.roll == 0f && drop == 0f) return;
+		Quaternionf qt = Q_TORSO.rotationZYX(body.roll, body.yaw, body.pitch);
+		float hipY = 12f + drop;
+		attach(body, qt, hipY, false);
+		attach(m.head, qt, hipY, true);
+		attach(m.rightArm, qt, hipY, true);
+		attach(m.leftArm, qt, hipY, true);
+		m.rightLeg.originY += drop;
+		m.leftLeg.originY += drop;
+	}
+
+	/** Move a part's pivot with the torso; optionally turn the part with it too. */
+	private static void attach(ModelPart part, Quaternionf qt, float hipY, boolean rotate) {
+		Vector3f v = V.set(part.originX, part.originY - 12f, part.originZ);
+		qt.transform(v);
+		part.originX = v.x;
+		part.originY = hipY + v.y;
+		part.originZ = v.z;
+		if (rotate) {
+			Quaternionf q = Q_PART.set(qt).mul(new Quaternionf().rotationZYX(part.roll, part.yaw, part.pitch));
+			q.getEulerAnglesZYX(V);
+			part.pitch = V.x;
+			part.yaw = V.y;
+			part.roll = V.z;
 		}
 	}
 
@@ -220,6 +290,9 @@ public final class Emotes {
 		p.rLegPitch = p.rLegYaw = p.rLegRoll = Float.NaN;
 		p.lLegPitch = p.lLegYaw = p.lLegRoll = Float.NaN;
 		p.rElbow = p.lElbow = Float.NaN;
+		p.rKnee = p.lKnee = Float.NaN;
+		p.drop = 0f;
+		p.ik = true;
 		p.headAdditive = true;
 	}
 }

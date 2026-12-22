@@ -15,7 +15,7 @@ public abstract class BipedModelMixin {
 	@Inject(method = "setAngles(Lnet/minecraft/client/render/entity/state/BipedEntityRenderState;)V", at = @At("TAIL"), require = 0)
 	private void core$applyEmote(BipedEntityRenderState state, CallbackInfo ci) {
 		if (state instanceof PlayerEntityRenderState player) {
-			Emotes.apply((BipedEntityModel<?>) (Object) this, player.id);
+			Emotes.apply((BipedEntityModel<?>) (Object) this, player.id, Emotes.grounded(player));
 		}
 	}
 }

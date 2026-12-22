@@ -101,7 +101,7 @@ public class ClientSettingsScreen extends UiScreen {
 			case EMOTES -> {
 				list.add(toggle(cw, ch, "Emote wheel", "Hold B \u00B7 Q/E pages \u00B7 F star", () -> cfg.emotes, () -> cfg.emotes = !cfg.emotes));
 				list.add(toggle(cw, ch, "Front camera", "See yourself while emoting", () -> cfg.emoteCamera, () -> cfg.emoteCamera = !cfg.emoteCamera));
-				list.add(toggle(cw, ch, "Bendy arms", "Elbows bend for smoother emotes", () -> cfg.emoteBendArms, () -> cfg.emoteBendArms = !cfg.emoteBendArms));
+				list.add(toggle(cw, ch, "Bendy limbs", "Elbows and knees bend in emotes", () -> cfg.emoteBendArms, () -> cfg.emoteBendArms = !cfg.emoteBendArms));
 				list.add(toggle(cw, ch, "Stop when moving", "Walking or clicking ends it", () -> cfg.emoteStopOnMove, () -> cfg.emoteStopOnMove = !cfg.emoteStopOnMove));
 			}
 			case LOOK -> {

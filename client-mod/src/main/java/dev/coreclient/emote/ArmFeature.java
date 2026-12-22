@@ -18,15 +18,15 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 
 /**
- * Bendy arms for emotes. Vanilla arms are one stiff box, so while a player emotes we hide them
- * (see {@link Emotes#apply}) and draw each arm here from the player's own skin as two halves with a
- * smooth elbow: the ring of vertices at the elbow turns by half the bend and the hand end by the full
+ * Bendy arms and legs for emotes. Vanilla limbs are one stiff box, so while a player emotes we hide
+ * them (see {@link Emotes#apply}) and draw each one here from the player's own skin as two halves with a
+ * smooth elbow or knee: the ring of vertices at the elbow turns by half the bend and the hand end by the full
  * bend, so the joint stretches instead of cracking open. Sleeves (the outer skin layer) bend too.
  * When the emote fades out the bend reaches 0 and the vanilla arm takes over, so there's no pop.
  */
 public class ArmFeature extends FeatureRenderer<PlayerEntityRenderState, PlayerEntityModel> {
 	private final LivingEntityRenderer<?, PlayerEntityRenderState, ?> renderer;
-	private final float[] bends = new float[2];
+	private final Emotes.Rig rig = new Emotes.Rig();
 
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	static void register() {
@@ -46,7 +46,7 @@ public class ArmFeature extends FeatureRenderer<PlayerEntityRenderState, PlayerE
 	@Override
 	public void render(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, PlayerEntityRenderState state, float limbAngle, float limbDistance) {
 		if (!CoreClient.CONFIG.emoteBendArms || state.invisible || state.spectator) return;
-		if (!Emotes.elbows(state.id, bends)) return;
+		if (!Emotes.limbs(state.id, rig)) return;
 
 		PlayerEntityModel model = getContextModel();
 		boolean slim = ((PlayerModelAccessor) model).core$thinArms();
@@ -54,53 +54,58 @@ public class ArmFeature extends FeatureRenderer<PlayerEntityRenderState, PlayerE
 		RenderLayer layer = RenderLayers.entityTranslucent(skin);
 		int overlay = LivingEntityRenderer.getOverlay(state, 0f);
 
-		arm(matrices, queue, layer, model.rightArm, true, slim, bends[0], state.rightSleeveVisible, light, overlay);
-		arm(matrices, queue, layer, model.leftArm, false, slim, bends[1], state.leftSleeveVisible, light, overlay);
+		int aw = slim ? 3 : 4;
+		// arms: elbow halfway down (arm spans y -2..10), forearm swings forward
+		limb(matrices, queue, layer, model.rightArm, slim ? -2f : -3f, -2f, aw, 40, 16, 40, 32, state.rightSleeveVisible, 4f, -rig.elbowR, light, overlay);
+		limb(matrices, queue, layer, model.leftArm, -1f, -2f, aw, 32, 48, 48, 48, state.leftSleeveVisible, 4f, -rig.elbowL, light, overlay);
+		// legs: knee halfway down (leg spans y 0..12), shin swings back
+		if (Emotes.grounded(state)) {
+			limb(matrices, queue, layer, model.rightLeg, -2f, 0f, 4, 0, 16, 0, 32, state.rightPantsLegVisible, 6f, rig.kneeR, light, overlay);
+			limb(matrices, queue, layer, model.leftLeg, -2f, 0f, 4, 16, 48, 0, 48, state.leftPantsLegVisible, 6f, rig.kneeL, light, overlay);
+		}
 	}
 
-	private static void arm(MatrixStack matrices, OrderedRenderCommandQueue queue, RenderLayer layer, ModelPart part,
-							boolean right, boolean slim, float bend, boolean sleeve, int light, int overlay) {
-		int w = slim ? 3 : 4;
-		float x0 = right ? (slim ? -2f : -3f) : -1f;
-		int u = right ? 40 : 32, v = right ? 16 : 48;        // base layer
-		int su = right ? 40 : 48, sv = right ? 32 : 48;      // sleeve
+	/** One limb: base layer plus its outer layer (sleeve / pants), bent at jointY by angle (radians about x). */
+	private static void limb(MatrixStack matrices, OrderedRenderCommandQueue queue, RenderLayer layer, ModelPart part,
+							 float x0, float y0, int w, int u, int v, int ou, int ov, boolean outer,
+							 float jointY, float angle, int light, int overlay) {
 		matrices.push();
 		part.applyTransform(matrices);
 		matrices.scale(1 / 16f, 1 / 16f, 1 / 16f);
 		queue.submitCustom(matrices, layer, (entry, vc) -> {
-			Bent b = new Bent(entry, vc, light, overlay, bend);
-			b.box(x0, -2f, -2f, w, 12, 4, u, v, 0f);
-			if (sleeve) b.box(x0, -2f, -2f, w, 12, 4, su, sv, 0.25f);
+			Bent b = new Bent(entry, vc, light, overlay, angle, jointY);
+			b.box(x0, y0, -2f, w, 12, 4, u, v, 0f);
+			if (outer) b.box(x0, y0, -2f, w, 12, 4, ou, ov, 0.25f);
 		});
 		matrices.pop();
 	}
 
-	/** Emits one arm box split at the elbow, using Minecraft's box UV layout on a 64x64 skin. */
+	/** Emits one limb box split at the joint, using Minecraft's box UV layout on a 64x64 skin. */
 	private static final class Bent {
-		private static final float ELBOW_Y = 4f; // halfway down the arm (arm spans y -2..10)
+		private final float jointY;
 		private final MatrixStack.Entry e;
 		private final VertexConsumer vc;
 		private final int light, overlay;
 		private final float c1, s1, c2, s2; // half and full rotation
 
-		Bent(MatrixStack.Entry e, VertexConsumer vc, int light, int overlay, float bend) {
+		Bent(MatrixStack.Entry e, VertexConsumer vc, int light, int overlay, float angle, float jointY) {
+			this.jointY = jointY;
 			this.e = e;
 			this.vc = vc;
 			this.light = light;
 			this.overlay = overlay;
-			// forearm swings toward the front of the arm (-z): rotate about x by -bend
-			this.c1 = (float) Math.cos(-bend / 2f);
-			this.s1 = (float) Math.sin(-bend / 2f);
-			this.c2 = (float) Math.cos(-bend);
-			this.s2 = (float) Math.sin(-bend);
+			this.c1 = (float) Math.cos(angle / 2f);
+			this.s1 = (float) Math.sin(angle / 2f);
+			this.c2 = (float) Math.cos(angle);
+			this.s2 = (float) Math.sin(angle);
 		}
 
 		/** k: 0 = shoulder ring (still), 1 = elbow ring (half bend), 2 = hand ring (full bend). */
 		private float[] at(float x, float y, float z, int k) {
 			if (k == 0) return new float[]{x, y, z};
 			float c = k == 1 ? c1 : c2, s = k == 1 ? s1 : s2;
-			float dy = y - ELBOW_Y;
-			return new float[]{x, ELBOW_Y + dy * c - z * s, dy * s + z * c};
+			float dy = y - jointY;
+			return new float[]{x, jointY + dy * c - z * s, dy * s + z * c};
 		}
 
 		void box(float x0, float y0, float z0, int w, int h, int d, int u, int v, float grow) {
@@ -123,7 +128,7 @@ public class ArmFeature extends FeatureRenderer<PlayerEntityRenderState, PlayerE
 
 		/** A side face from corner a to corner b (top edge), down to the bottom ring, in two bands. */
 		private void side(float[] a, float[] b, float Y0, float Y1, float u1, float v1, float u2, float v2, float vm) {
-			float ey = ELBOW_Y;
+			float ey = jointY;
 			float[] ta = at(a[0], Y0, a[1], 0), tb = at(b[0], Y0, b[1], 0);
 			float[] ma = at(a[0], ey, a[1], 1), mb = at(b[0], ey, b[1], 1);
 			float[] ba = at(a[0], Y1, a[1], 2), bb = at(b[0], Y1, b[1], 2);
