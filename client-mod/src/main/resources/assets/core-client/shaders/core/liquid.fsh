@@ -4,6 +4,7 @@
 // Sampler0 is a 4x1 texture of settings the mod writes every frame:
 //   texel 0: time (24-bit, seconds mod 4096)   texel 1: accent rgb, brightness
 //   texel 2: mouse x, y (16-bit each, 0..1)     texel 3: aspect ratio * 1000 (16-bit)
+//   texel 4: last click x, y (16-bit each)      texel 5: seconds since that click * 5000 (16-bit)
 
 uniform sampler2D Sampler0;
 
@@ -38,13 +39,20 @@ float fbm(vec2 p) {
 }
 
 // height of the liquid surface: domain-warped noise that keeps folding into itself
-float surface(vec2 p, float t, vec2 mouse) {
+float surface(vec2 p, float t, vec2 mouse, vec2 click, float age) {
     vec2 q = vec2(fbm(p + vec2(0.0, t * 0.11)), fbm(p + vec2(5.2, 1.3) - t * 0.09));
     vec2 r = vec2(fbm(p + 1.9 * q + vec2(1.7, 9.2) + t * 0.15), fbm(p + 1.9 * q + vec2(8.3, 2.8) - t * 0.13));
     float h = fbm(p + 2.0 * r);
     // ripples spreading out from the cursor
     float d = length(p - mouse);
     h += 0.02 * sin(d * 30.0 - t * 5.0) * exp(-d * 3.5);
+    // a click drops a splash into the metal: a ring wave runs outwards and fades
+    if (age < 6.0) {
+        float cd = length(p - click);
+        float x = cd - age * 0.9;
+        h += 0.10 * exp(-age * 0.9) * exp(-x * x * 18.0) * sin(x * 24.0);
+        h += 0.06 * exp(-age * 5.0) * exp(-cd * cd * 40.0);
+    }
     return h;
 }
 
@@ -69,13 +77,14 @@ vec3 chrome(float e, vec3 tint) {
     return c;
 }
 
-vec3 liquid(vec2 uv, float t, vec3 accent, vec2 mouseUv, float aspect, float brightness) {
+vec3 liquid(vec2 uv, float t, vec3 accent, vec2 mouseUv, float aspect, float brightness, vec2 clickUv, float age) {
     vec2 p = vec2(uv.x * aspect, uv.y) * 1.25;
     vec2 m = vec2(mouseUv.x * aspect, mouseUv.y) * 1.25;
+    vec2 k = vec2(clickUv.x * aspect, clickUv.y) * 1.25;
     float eps = 0.004;
-    float h = surface(p, t, m);
-    float hx = surface(p + vec2(eps, 0.0), t, m);
-    float hy = surface(p + vec2(0.0, eps), t, m);
+    float h = surface(p, t, m, k, age);
+    float hx = surface(p + vec2(eps, 0.0), t, m, k, age);
+    float hy = surface(p + vec2(0.0, eps), t, m, k, age);
     float strength = 1.1;
     vec3 n = normalize(vec3(-(hx - h) / eps * strength, -(hy - h) / eps * strength, 1.0));
     vec3 r = reflect(vec3(0.0, 0.0, -1.0), n);
@@ -102,9 +111,13 @@ void main() {
     vec4 p1 = texelFetch(Sampler0, ivec2(1, 0), 0);
     vec4 p2 = texelFetch(Sampler0, ivec2(2, 0), 0);
     vec4 p3 = texelFetch(Sampler0, ivec2(3, 0), 0);
+    vec4 p4 = texelFetch(Sampler0, ivec2(4, 0), 0);
+    vec4 p5 = texelFetch(Sampler0, ivec2(5, 0), 0);
+    vec2 click = vec2((b8(p4.r) * 256.0 + b8(p4.g)) / 65535.0, (b8(p4.b) * 256.0 + b8(p4.a)) / 65535.0);
+    float age = (b8(p5.r) * 256.0 + b8(p5.g)) / 5000.0;
     float t = (b8(p0.r) * 65536.0 + b8(p0.g) * 256.0 + b8(p0.b)) / 16777215.0 * 4096.0;
     vec2 mouse = vec2((b8(p2.r) * 256.0 + b8(p2.g)) / 65535.0, (b8(p2.b) * 256.0 + b8(p2.a)) / 65535.0);
     float aspect = max(0.2, (b8(p3.r) * 256.0 + b8(p3.g)) / 1000.0);
-    vec3 c = liquid(texCoord0, t, p1.rgb, mouse, aspect, p1.a);
+    vec3 c = liquid(texCoord0, t, p1.rgb, mouse, aspect, p1.a, click, age);
     fragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }

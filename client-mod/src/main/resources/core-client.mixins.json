@@ -14,7 +14,8 @@
     "SimpleOptionAccessor",
     "GameRendererInvoker",
     "ZoomMixin",
-    "MouseScrollMixin"
+    "MouseScrollMixin",
+    "MenuBackgroundMixin"
   ],
   "injectors": {
     "defaultRequire": 1

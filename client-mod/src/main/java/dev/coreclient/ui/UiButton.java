@@ -107,11 +107,63 @@ public class UiButton {
 		return alpha > 0.6f && mx >= x && my >= y && mx < x + w && my < y + h;
 	}
 
+	private long pressNs;
+	private Runnable pending;
+	private long pendingNs;
+
 	public void click() {
-		action.run();
+		pressNs = System.nanoTime();
+		if (metal) {
+			// liquid drop sound, and wait a beat so you see the press before the screen changes
+			var client = net.minecraft.client.MinecraftClient.getInstance();
+			float pitch = 1.15f + (float) Math.random() * 0.3f;
+			client.getSoundManager().play(net.minecraft.client.sound.PositionedSoundInstance.ui(
+					net.minecraft.sound.SoundEvents.BLOCK_POINTED_DRIPSTONE_DRIP_WATER, pitch, 1.0f));
+			pending = action;
+			pendingNs = pressNs + 110_000_000L;
+		} else {
+			action.run();
+		}
+	}
+
+	/** Press animation: squash in fast, then spring back with a little wobble. */
+	private float pressScale(float k) {
+		if (k < 0.08f) return 1f - 0.07f * (k / 0.08f);
+		float u = k - 0.08f;
+		return 1f - 0.07f * (float) (Math.exp(-u * 12.0) * Math.cos(u * 32.0));
 	}
 
 	public void render(DrawContext ctx, int mx, int my, float dt) {
+		long now = System.nanoTime();
+		if (pending != null && now >= pendingNs) {
+			Runnable r = pending;
+			pending = null;
+			r.run();
+		}
+		float k = pressNs == 0 ? 9f : (now - pressNs) / 1e9f;
+		if (k > 0.6f || alpha <= 0.01f) {
+			renderButton(ctx, mx, my, dt);
+			return;
+		}
+		float sc = pressScale(k);
+		float cx = x + w / 2f, cy = y + slideY + h / 2f;
+		ctx.getMatrices().pushMatrix();
+		ctx.getMatrices().translate(cx, cy);
+		ctx.getMatrices().scale(sc, sc);
+		ctx.getMatrices().translate(-cx, -cy);
+		renderButton(ctx, mx, my, dt);
+		// a bright flash that drains away like liquid running off the surface
+		float flash = (float) Math.exp(-k * 8.0) * alpha;
+		if (flash > 0.02f) {
+			int by = Math.round(y + slideY);
+			int drained = Math.round(h * Math.min(1f, k / 0.35f)); // the flash slides down as it fades
+			int col = metal ? 0xFFFFFF : Theme.accent();
+			Ui.round(ctx, x, by + drained, w, h - drained, Theme.withAlpha(col & 0xFFFFFF, Math.round(150 * flash)));
+		}
+		ctx.getMatrices().popMatrix();
+	}
+
+	private void renderButton(DrawContext ctx, int mx, int my, float dt) {
 		if (alpha <= 0.01f) return;
 		hover = Ui.approach(hover, isOver(mx, my) ? 1f : 0f, 16f, dt);
 		int accent = Theme.accent();

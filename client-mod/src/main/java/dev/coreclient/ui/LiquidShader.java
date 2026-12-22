@@ -9,11 +9,12 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.util.Identifier;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * The liquid metal background as a real GPU shader (assets/core-client/shaders/core/liquid.fsh),
  * computed for every pixel of the screen. It's drawn as one full-screen quad with a custom GUI
- * pipeline; the shader's inputs (time, theme colour, mouse, window shape) ride in a 4x1 texture.
+ * pipeline; the shader's inputs (time, theme colour, mouse, window shape, last click) ride in a 6x1 texture.
  */
 public final class LiquidShader {
 	private LiquidShader() {}
@@ -29,6 +30,11 @@ public final class LiquidShader {
 	private static Boolean usable;
 	private static float mx = 0.5f, my = 0.5f;
 	private static long lastNs;
+	private static float clickX = 0.5f, clickY = 0.5f;
+	private static long clickNs;
+	private static boolean leftWas = true;
+	/** How fast the metal flows (1 = the original speed). */
+	private static final double SPEED = 0.5;
 	private static final long START = System.nanoTime();
 
 	/** Compiles the shader once; false if the GPU or a resource pack can't run it. */
@@ -51,7 +57,7 @@ public final class LiquidShader {
 		if (!usable()) return false;
 		try {
 			if (params == null) {
-				params = new NativeImageBackedTexture(() -> "core-client liquid params", new NativeImage(4, 1, false));
+				params = new NativeImageBackedTexture(() -> "core-client liquid params", new NativeImage(6, 1, false));
 				MinecraftClient.getInstance().getTextureManager().registerTexture(PARAMS, params);
 			}
 			long now = System.nanoTime();
@@ -62,7 +68,18 @@ public final class LiquidShader {
 			mx += (mouseX / (float) Math.max(1, w) - mx) * k;
 			my += (mouseY / (float) Math.max(1, h) - my) * k;
 
-			double t = ((now - START) / 1e9) % 4096.0;
+			// any click on a menu drops a splash where the mouse is
+			long win = MinecraftClient.getInstance().getWindow().getHandle();
+			boolean left = GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+			if (left && !leftWas) {
+				clickX = mouseX / (float) Math.max(1, w);
+				clickY = mouseY / (float) Math.max(1, h);
+				clickNs = now;
+			}
+			leftWas = left;
+			float age = clickNs == 0 ? 12f : Math.min(12f, (now - clickNs) / 1e9f);
+
+			double t = ((now - START) / 1e9 * SPEED) % 4096.0;
 			int tv = (int) Math.round(t / 4096.0 * 16777215.0);
 			int acc = Theme.accent();
 			int b = Math.round(Math.max(0f, Math.min(1f, brightness)) * 255f);
@@ -73,9 +90,13 @@ public final class LiquidShader {
 			img.setColorArgb(1, 0, argb(b, (acc >> 16) & 255, (acc >> 8) & 255, acc & 255));
 			img.setColorArgb(2, 0, argb(myv & 255, (mxv >> 8) & 255, mxv & 255, (myv >> 8) & 255));
 			img.setColorArgb(3, 0, argb(255, (asp >> 8) & 255, asp & 255, 0));
+			int cx = Math.round(Math.max(0f, Math.min(1f, clickX)) * 65535f), cy = Math.round(Math.max(0f, Math.min(1f, clickY)) * 65535f);
+			int ag = Math.min(65535, Math.round(age * 5000f));
+			img.setColorArgb(4, 0, argb(cy & 255, (cx >> 8) & 255, cx & 255, (cy >> 8) & 255));
+			img.setColorArgb(5, 0, argb(255, (ag >> 8) & 255, ag & 255, 0));
 			params.upload();
-			// the 4x1 texture stretched over the screen: texCoord runs 0..1 across it
-			ctx.drawTexture(PIPELINE, PARAMS, 0, 0, 0f, 0f, w, h, 4, 1, 4, 1);
+			// the 6x1 texture stretched over the screen: texCoord runs 0..1 across it
+			ctx.drawTexture(PIPELINE, PARAMS, 0, 0, 0f, 0f, w, h, 6, 1, 6, 1);
 			return true;
 		} catch (Throwable t) {
 			usable = false;
