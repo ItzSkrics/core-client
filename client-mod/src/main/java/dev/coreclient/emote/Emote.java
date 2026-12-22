@@ -10,67 +10,75 @@ import java.util.List;
 public enum Emote {
 	WAVE("Wave", 2.4f, false) {
 		@Override public void pose(Pose p, float t) {
-			float swing = (float) Math.sin(t * 11f) * 0.32f;
-			p.rArm(0f, 0f, 2.65f + swing);
-			p.head(0f, 0f, swing * -0.15f);
+			float swing = s(t * 11f);
+			p.rArm(-1.57f, 1.3f, 0f);
+			p.elbows(1.55f + 0.38f * swing, Float.NaN);
+			p.head(0f, 0f, swing * -0.05f);
 		}
 	},
 	CLAP("Clap", 2.2f, false) {
 		@Override public void pose(Pose p, float t) {
-			float c = 0.18f + 0.36f * (0.5f + 0.5f * (float) Math.sin(t * 15f));
-			p.rArm(-1.3f, -c, 0f);
-			p.lArm(-1.3f, c, 0f);
+			float c = 0.2f + 0.3f * (0.5f + 0.5f * s(t * 15f));
+			p.rArm(-1.05f, -c, 0f);
+			p.lArm(-1.05f, c, 0f);
+			p.elbows(0.75f, 0.75f);
 			p.head(0.12f, 0f, 0f);
 		}
 	},
 	CHEER("Cheer", 2.4f, false) {
 		@Override public void pose(Pose p, float t) {
-			float pump = (float) Math.abs(Math.sin(t * 7f)) * 0.35f;
-			p.rArm(-0.2f, 0f, 2.75f + pump);
-			p.lArm(-0.2f, 0f, -2.75f - pump);
-			p.head(-0.25f - pump * 0.3f, 0f, 0f);
+			float pump = Math.abs(s(t * 7f));
+			p.rArm(-0.2f, 0f, 2.75f + pump * 0.3f);
+			p.lArm(-0.2f, 0f, -2.75f - pump * 0.3f);
+			p.elbows(0.2f + 0.7f * pump, 0.2f + 0.7f * pump);
+			p.head(-0.25f - pump * 0.1f, 0f, 0f);
 		}
 	},
 	DAB("Dab", 1.8f, false) {
 		@Override public void pose(Pose p, float t) {
-			p.lArm(-0.35f, 0f, -2.25f);           // left arm flung up and out
-			p.rArm(-1.75f, -0.95f, 0.35f);        // right arm across the face
-			p.head(0.65f, 0.55f, 0f);             // face into the elbow
+			p.lArm(-0.35f, 0f, -2.25f);
+			p.rArm(-1.45f, -0.75f, 0.35f);
+			p.elbows(1.45f, 0.05f);
+			p.head(0.65f, 0.55f, 0f);
 			p.body(0.1f, 0.15f, 0f);
 		}
 	},
 	FACEPALM("Facepalm", 2.4f, false) {
 		@Override public void pose(Pose p, float t) {
-			float shake = (float) Math.sin(t * 9f) * 0.12f * Math.min(1f, t);
-			p.rArm(-2.25f, -0.55f, 0f);
+			float shake = s(t * 9f) * 0.12f * Math.min(1f, t);
+			p.rArm(-1.15f, -0.45f, 0f);
+			p.elbows(1.75f, Float.NaN);
 			p.head(0.55f, shake, 0f);
 		}
 	},
 	POINT("Point", 2.0f, false) {
 		@Override public void pose(Pose p, float t) {
-			float bob = (float) Math.sin(t * 6f) * 0.04f;
+			float bob = s(t * 6f) * 0.04f;
 			p.rArm(-1.57f + bob, -0.08f, 0f);
+			p.elbows(0.05f, Float.NaN);
 			p.head(-0.05f, 0f, 0f);
 		}
 	},
 	SHRUG("Shrug", 1.9f, false) {
 		@Override public void pose(Pose p, float t) {
-			p.rArm(-0.55f, 0.35f, 0.75f);
-			p.lArm(-0.55f, -0.35f, -0.75f);
+			p.rArm(-0.15f, 0.55f, 0.25f);
+			p.lArm(-0.15f, -0.55f, -0.25f);
+			p.elbows(1.35f, 1.35f);
 			p.head(0.05f, 0f, 0.28f);
 		}
 	},
 	DANCE("Dance", 1.0f, true) {
 		@Override public void pose(Pose p, float t) {
-			float s = (float) Math.sin(t * 6.4f);
-			float c = (float) Math.cos(t * 6.4f);
-			float k = (float) Math.sin(t * 12.8f);
-			p.rArm(-1.0f * s - 0.2f, 0.2f, 0.4f + 0.3f * c);
-			p.lArm(1.0f * s - 0.2f, -0.2f, -0.4f + 0.3f * c);
+			float sn = s(t * 6.4f);
+			float cs = c(t * 6.4f);
+			float k = s(t * 12.8f);
+			p.rArm(-1.0f * sn - 0.2f, 0.2f, 0.4f + 0.3f * cs);
+			p.lArm(1.0f * sn - 0.2f, -0.2f, -0.4f + 0.3f * cs);
+			p.elbows(0.8f + 0.5f * sn, 0.8f - 0.5f * sn);
 			p.rLeg(0.35f * k, 0f, 0.05f);
 			p.lLeg(-0.35f * k, 0f, -0.05f);
-			p.body(0f, 0.25f * s, 0.06f * c);
-			p.head(0.05f, 0.2f * s, 0.12f * c);
+			p.body(0f, 0.25f * sn, 0.06f * cs);
+			p.head(0.05f, 0.2f * sn, 0.12f * cs);
 		}
 	},
 
@@ -80,20 +88,23 @@ public enum Emote {
 			float b = bump(t, 2.2f);
 			p.head(0.75f * b, 0f, 0f);
 			p.body(0.22f * b, 0f, 0f);
-			p.rArm(-0.8f * b, -0.6f * b, 0f);
+			p.rArm(-0.35f * b, -0.45f * b, 0f);
 			p.lArm(0.45f * b, 0f, -0.15f);
+			p.elbows(1.5f * b, 0.2f);
 		}
 	},
 	SALUTE("Salute", 2.0f, false) {
 		@Override public void pose(Pose p, float t) {
-			p.rArm(-2.5f, -0.45f, 0.35f);
+			p.rArm(-1.35f, 0.75f, 0.25f);
+			p.elbows(2.25f, Float.NaN);
 			p.head(-0.1f, 0f, 0f);
 		}
 	},
 	THUMBS_UP("Thumbs up", 1.8f, false) {
 		@Override public void pose(Pose p, float t) {
 			float bob = s(t * 7f) * 0.05f;
-			p.rArm(-1.35f + bob, -0.15f, 0.25f);
+			p.rArm(-0.55f + bob, -0.1f, 0.15f);
+			p.elbows(1.05f, Float.NaN);
 			p.head(-0.05f, 0f, 0.08f);
 		}
 	},
@@ -101,16 +112,18 @@ public enum Emote {
 		@Override public void pose(Pose p, float t) {
 			float k = s(t * 14f) * 0.08f;
 			p.head(-0.35f + k, 0f, 0f);
-			p.rArm(-0.7f, -0.55f, 0f);
-			p.lArm(-0.7f, 0.55f, 0f);
+			p.rArm(-0.3f, -0.45f, 0f);
+			p.lArm(-0.3f, 0.45f, 0f);
+			p.elbows(1.25f, 1.25f);
 			p.body(k * 0.5f, 0f, 0f);
 		}
 	},
 	CRY("Cry", 2.6f, false) {
 		@Override public void pose(Pose p, float t) {
 			float sh = s(t * 16f) * 0.05f;
-			p.rArm(-2.1f, -0.45f, 0f);
-			p.lArm(-2.1f, 0.45f, 0f);
+			p.rArm(-0.95f, -0.35f, 0f);
+			p.lArm(-0.95f, 0.35f, 0f);
+			p.elbows(1.75f, 1.75f);
 			p.head(0.45f + sh, 0f, 0f);
 		}
 	},
@@ -119,29 +132,33 @@ public enum Emote {
 			float st = Math.abs(s(t * 9f));
 			p.rArm(0.15f, 0f, 0.35f + 0.12f * st);
 			p.lArm(0.15f, 0f, -0.35f - 0.12f * st);
+			p.elbows(0.7f, 0.7f);
 			p.head(0.25f, s(t * 20f) * 0.15f, 0f);
 			p.rLeg(-0.3f * st, 0f, 0f);
 		}
 	},
 	THINK("Think", 2.6f, false) {
 		@Override public void pose(Pose p, float t) {
-			p.rArm(-2.0f, -0.65f, 0.1f);
-			p.lArm(-0.75f, 0.75f, 0f);
+			p.rArm(-0.8f, -0.45f, 0.1f);
+			p.lArm(-0.35f, 0.6f, 0f);
+			p.elbows(2.0f, 1.35f);
 			p.head(-0.2f, 0.15f, 0.15f + s(t * 2f) * 0.05f);
 		}
 	},
 	CALL_ME("Call me", 2.4f, false) {
 		@Override public void pose(Pose p, float t) {
-			p.rArm(-2.45f, -0.25f, 0.55f);
+			p.rArm(-0.55f, 0.9f, 0.3f);
+			p.elbows(2.5f, Float.NaN);
 			p.lArm(0f, 0f, -0.1f);
 			p.head(0.05f, 0f, 0.3f);
 		}
 	},
 	FLEX("Flex", 2.2f, false) {
 		@Override public void pose(Pose p, float t) {
-			float pump = Math.abs(s(t * 6f)) * 0.22f;
-			p.rArm(-0.6f, 0.5f, 1.4f + pump);
-			p.lArm(-0.6f, -0.5f, -1.4f - pump);
+			float pump = Math.abs(s(t * 6f));
+			p.rArm(-1.57f, 1.4f, 0f);
+			p.lArm(-1.57f, -1.4f, 0f);
+			p.elbows(1.6f + 0.35f * pump, 1.6f + 0.35f * pump);
 			p.head(-0.15f, 0f, 0f);
 		}
 	},
@@ -149,17 +166,19 @@ public enum Emote {
 		@Override public void pose(Pose p, float t) {
 			int k = (int) (t * 4f) & 3;
 			float[] r = {-1.57f, 0f, -1.57f, -0.8f}, l = {0f, -1.57f, -0.8f, -1.57f}, h = {0.4f, -0.4f, 0f, 0.4f};
-			p.rArm(r[k], 0f, 0.05f);
-			p.lArm(l[k], 0f, -0.05f);
+			p.rArm(r[k] * 0.6f, 0f, 0.05f);
+			p.lArm(l[k] * 0.6f, 0f, -0.05f);
+			p.elbows(HALF_PI, HALF_PI);
 			p.head(0f, h[k], 0f);
 		}
 	},
 	WAVE_BOTH("Big wave", 2.4f, false) {
 		@Override public void pose(Pose p, float t) {
-			float w = s(t * 10f) * 0.3f;
-			p.rArm(0f, 0f, 2.6f + w);
-			p.lArm(0f, 0f, -2.6f + w);
-			p.head(0f, 0f, w * 0.2f);
+			float w = s(t * 10f);
+			p.rArm(-1.57f, 1.3f, 0f);
+			p.lArm(-1.57f, -1.3f, 0f);
+			p.elbows(1.55f + 0.38f * w, 1.55f - 0.38f * w);
+			p.head(0f, 0f, w * 0.06f);
 		}
 	},
 	JUMPING_JACKS("Jumping jacks", 1.0f, true) {
@@ -178,6 +197,7 @@ public enum Emote {
 			p.lLeg(0.8f * k, 0f, 0f);
 			p.rArm(0.7f * k, 0f, 0.1f);
 			p.lArm(-0.7f * k, 0f, -0.1f);
+			p.elbows(1.35f, 1.35f);
 			p.head(0.1f, 0f, 0f);
 		}
 	},
@@ -197,6 +217,7 @@ public enum Emote {
 			p.head(0.25f + 0.45f * h, 0f, 0f);
 			p.rArm(-0.3f, 0f, 2.7f);
 			p.lArm(-0.3f, 0f, -2.7f);
+			p.elbows(0.5f + 0.3f * h, 0.5f + 0.3f * h);
 			p.body(0.05f + 0.08f * h, 0f, 0f);
 		}
 	},
@@ -213,7 +234,8 @@ public enum Emote {
 		@Override public void pose(Pose p, float t) {
 			float k = 0.5f + 0.5f * s(t * 6f);
 			p.rArm(lerp(-0.3f, -2.8f, k), lerp(-0.3f, 0f, k), lerp(-0.3f, 0.5f, k));
-			p.lArm(0.1f, -0.5f, -0.55f);
+			p.lArm(0.35f, -0.25f, -0.6f);
+			p.elbows(lerp(0.9f, 0.05f, k), 1.6f);
 			p.body(0f, 0f, 0.08f * (k - 0.5f) * 2f);
 			p.head(-0.1f * k, 0.25f * (k - 0.5f), 0f);
 			p.rLeg(0f, 0f, 0.15f * k);
@@ -232,8 +254,9 @@ public enum Emote {
 	CHICKEN("Chicken", 1.0f, true) {
 		@Override public void pose(Pose p, float t) {
 			float f = Math.abs(s(t * 10f));
-			p.rArm(0.2f, 0f, 0.3f + 0.6f * f);
-			p.lArm(0.2f, 0f, -0.3f - 0.6f * f);
+			p.rArm(0.25f, 0.35f, 0.3f + 0.6f * f);
+			p.lArm(0.25f, -0.35f, -0.3f - 0.6f * f);
+			p.elbows(2.3f, 2.3f);
 			p.head(-0.1f + 0.45f * Math.max(0f, s(t * 5f)), 0f, 0f);
 			p.rLeg(-0.15f * f, 0f, 0f);
 		}
@@ -249,8 +272,9 @@ public enum Emote {
 	MEDITATE("Meditate", 1.0f, true) {
 		@Override public void pose(Pose p, float t) {
 			float b = s(t * 1.6f) * 0.05f;
-			p.rArm(-0.5f, 0f, 0.55f + b);
-			p.lArm(-0.5f, 0f, -0.55f - b);
+			p.rArm(-0.2f, 0f, 0.45f + b);
+			p.lArm(-0.2f, 0f, -0.45f - b);
+			p.elbows(1.0f, 1.0f);
 			p.head(0.3f + b, 0f, 0f);
 		}
 	},
@@ -266,15 +290,17 @@ public enum Emote {
 	CONDUCTOR("Conductor", 1.0f, true) {
 		@Override public void pose(Pose p, float t) {
 			float a = t * 5f;
-			p.rArm(-1.6f + 0.5f * s(a), -0.2f, 0.4f + 0.4f * c(a));
-			p.lArm(-1.2f, 0.3f, -0.3f + 0.1f * s(2f * a));
+			p.rArm(-1.3f + 0.45f * s(a), -0.2f, 0.4f + 0.4f * c(a));
+			p.lArm(-0.9f, 0.3f, -0.3f + 0.1f * s(2f * a));
+			p.elbows(0.5f + 0.3f * c(a), 0.9f);
 			p.head(-0.1f, 0.15f * s(a), 0f);
 		}
 	},
 	AIR_GUITAR("Air guitar", 1.0f, true) {
 		@Override public void pose(Pose p, float t) {
-			p.lArm(-1.25f, 0.55f, -0.3f);
-			p.rArm(-0.65f + 0.25f * s(t * 18f), -0.45f, 0.1f);
+			p.lArm(-1.15f, 0.55f, -0.3f);
+			p.rArm(-0.4f + 0.2f * s(t * 18f), -0.45f, 0.1f);
+			p.elbows(1.25f + 0.25f * s(t * 18f), 0.45f);
 			p.head(0.2f + 0.15f * Math.abs(s(t * 7f)), 0f, 0.15f);
 			p.rLeg(-0.2f, 0f, 0.15f);
 		}
@@ -282,8 +308,9 @@ public enum Emote {
 	DRUMS("Drums", 1.0f, true) {
 		@Override public void pose(Pose p, float t) {
 			float a = s(t * 14f);
-			p.rArm(-1.0f - 0.35f * a, -0.15f, 0f);
-			p.lArm(-1.0f + 0.35f * a, 0.15f, 0f);
+			p.rArm(-0.55f - 0.3f * a, -0.15f, 0f);
+			p.lArm(-0.55f + 0.3f * a, 0.15f, 0f);
+			p.elbows(1.0f + 0.45f * a, 1.0f - 0.45f * a);
 			p.head(0.15f + 0.1f * Math.abs(a), 0f, 0f);
 		}
 	},
@@ -297,8 +324,9 @@ public enum Emote {
 	BOXING("Boxing", 1.0f, true) {
 		@Override public void pose(Pose p, float t) {
 			float k = s(t * 8f), jr = Math.max(0f, k), jl = Math.max(0f, -k);
-			p.rArm(-1.1f - 0.5f * jr, -0.4f + 0.4f * jr, 0f);
-			p.lArm(-1.1f - 0.5f * jl, 0.4f - 0.4f * jl, 0f);
+			p.rArm(lerp(-0.75f, -1.55f, jr), lerp(-0.4f, -0.05f, jr), 0f);
+			p.lArm(lerp(-0.75f, -1.55f, jl), lerp(0.4f, 0.05f, jl), 0f);
+			p.elbows(lerp(2.0f, 0.1f, jr), lerp(2.0f, 0.1f, jl));
 			p.body(0f, 0.25f * k, 0f);
 			p.head(0.1f, 0f, 0f);
 			p.rLeg(0.2f, 0f, 0f);
@@ -308,8 +336,9 @@ public enum Emote {
 	KARATE("Karate chop", 2.0f, false) {
 		@Override public void pose(Pose p, float t) {
 			float k = clamp01((t - 0.45f) / 0.15f);
-			p.rArm(lerp(-2.8f, -0.9f, k), -0.2f, 0f);
-			p.lArm(-1.3f, 0.3f, 0f);
+			p.rArm(lerp(-2.8f, -1.2f, k), -0.2f, 0f);
+			p.lArm(-0.8f, 0.3f, 0f);
+			p.elbows(lerp(1.4f, 0.15f, k), 1.6f);
 			p.head(0.1f + 0.15f * k, 0f, 0f);
 			p.rLeg(-0.35f * k, 0f, 0f);
 		}
@@ -318,6 +347,7 @@ public enum Emote {
 		@Override public void pose(Pose p, float t) {
 			p.rArm(0f, 0f, HALF_PI);
 			p.lArm(0f, 0f, -HALF_PI);
+			p.elbows(0f, 0f);
 			p.rLeg(0f, 0f, 0f);
 			p.lLeg(0f, 0f, 0f);
 		}
@@ -329,6 +359,7 @@ public enum Emote {
 			p.lLeg(-0.9f * Math.max(0f, -k), 0f, 0f);
 			p.rArm(0.7f + 0.2f * k, 0f, 0.15f);
 			p.lArm(0.7f - 0.2f * k, 0f, -0.15f);
+			p.elbows(0.9f, 0.9f);
 			p.head(0.2f, 0f, 0f);
 			p.body(0.12f, 0f, 0f);
 		}
@@ -338,6 +369,7 @@ public enum Emote {
 			float k = s(t * 7f);
 			p.rArm(-0.9f * k, 0f, 0.2f);
 			p.lArm(0.9f * k, 0f, -0.2f);
+			p.elbows(0.7f + 0.4f * k, 0.7f - 0.4f * k);
 			p.body(0f, 0.2f * k, 0f);
 			p.rLeg(-0.45f * Math.max(0f, k), 0f, 0f);
 			p.lLeg(-0.45f * Math.max(0f, -k), 0f, 0f);
@@ -346,20 +378,24 @@ public enum Emote {
 	BLOW_KISS("Blow a kiss", 2.0f, false) {
 		@Override public void pose(Pose p, float t) {
 			float k = smooth(clamp01((t - 0.7f) / 0.3f));
-			p.rArm(lerp(-2.15f, -1.7f, k), lerp(-0.5f, 0.15f, k), lerp(0f, 0.4f, k));
+			p.rArm(lerp(-0.95f, -1.7f, k), lerp(-0.4f, 0.15f, k), lerp(0f, 0.4f, k));
+			p.elbows(lerp(2.0f, 0.2f, k), Float.NaN);
 			p.head(-0.1f, 0f, 0.1f);
 		}
 	},
 	HEART("Heart", 2.4f, false) {
 		@Override public void pose(Pose p, float t) {
-			p.rArm(-1.75f, -0.55f, 0f);
-			p.lArm(-1.75f, 0.55f, 0f);
+			p.rArm(-0.75f, -0.5f, 0f);
+			p.lArm(-0.75f, 0.5f, 0f);
+			p.elbows(1.45f, 1.45f);
 			p.head(0.05f, 0f, 0.12f * s(t * 3f));
 		}
 	},
 	BECKON("Come here", 2.2f, false) {
 		@Override public void pose(Pose p, float t) {
-			p.rArm(-1.45f + 0.35f * Math.abs(s(t * 7f)), 0.1f, 0f);
+			float curl = Math.abs(s(t * 7f));
+			p.rArm(-1.1f, 0.1f, 0f);
+			p.elbows(0.4f + 1.0f * curl, Float.NaN);
 			p.head(0.05f, 0f, 0.15f);
 		}
 	},
@@ -367,7 +403,8 @@ public enum Emote {
 		@Override public void pose(Pose p, float t) {
 			float w = s(t * 12f);
 			p.head(0f, w * 0.45f, 0f);
-			p.rArm(-1.9f, -0.2f, 0.1f + 0.2f * w);
+			p.rArm(-0.75f, -0.2f, 0.1f + 0.2f * w);
+			p.elbows(1.5f, Float.NaN);
 		}
 	},
 	YES("Yes", 1.6f, false) {
@@ -387,15 +424,17 @@ public enum Emote {
 	YAWN("Yawn", 2.4f, false) {
 		@Override public void pose(Pose p, float t) {
 			float u = bump(t, 2.2f);
-			p.rArm(-2.1f * u, -0.5f * u, 0f);
+			p.rArm(-0.9f * u, -0.45f * u, 0f);
 			p.lArm(0f, 0f, -1.2f * u);
+			p.elbows(1.85f * u, 0.2f);
 			p.head(-0.4f * u, 0f, 0f);
 		}
 	},
 	HERO("Hero", 2.4f, false) {
 		@Override public void pose(Pose p, float t) {
-			p.rArm(0.15f, 0.6f, 0.55f);
-			p.lArm(0.15f, -0.6f, -0.55f);
+			p.rArm(0.35f, 0.15f, 0.65f);
+			p.lArm(0.35f, -0.15f, -0.65f);
+			p.elbows(1.55f, 1.55f);
 			p.head(-0.2f, 0f, 0f);
 			p.rLeg(0f, 0f, 0.15f);
 			p.lLeg(0f, 0f, -0.15f);
@@ -403,21 +442,24 @@ public enum Emote {
 	},
 	PEACE("Peace", 2.0f, false) {
 		@Override public void pose(Pose p, float t) {
-			p.rArm(-2.6f, -0.2f, 0.45f);
+			p.rArm(-1.15f, 0.55f, 0.3f);
+			p.elbows(1.7f, Float.NaN);
 			p.lArm(0f, 0f, -0.15f);
 			p.head(0f, 0.2f, 0.2f);
 		}
 	},
 	SHUSH("Shush", 2.2f, false) {
 		@Override public void pose(Pose p, float t) {
-			p.rArm(-2.0f, -0.55f, 0f);
+			p.rArm(-0.8f, -0.4f, 0f);
+			p.elbows(2.05f, Float.NaN);
 			p.head(0.1f, 0f, 0f);
 		}
 	},
 	PRAY("Pray", 2.6f, false) {
 		@Override public void pose(Pose p, float t) {
-			p.rArm(-1.35f, -0.5f, 0f);
-			p.lArm(-1.35f, 0.5f, 0f);
+			p.rArm(-0.65f, -0.5f, 0f);
+			p.lArm(-0.65f, 0.5f, 0f);
+			p.elbows(1.55f, 1.55f);
 			p.head(0.35f + 0.03f * s(t * 2f), 0f, 0f);
 		}
 	};

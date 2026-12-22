@@ -4,7 +4,9 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "MinecraftClientMixin",
-    "BipedModelMixin"
+    "BipedModelMixin",
+    "PlayerModelAccessor",
+    "PlayerArmMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -13,6 +13,9 @@ public final class Pose {
 	public float rLegPitch = Float.NaN, rLegYaw = Float.NaN, rLegRoll = Float.NaN;
 	public float lLegPitch = Float.NaN, lLegYaw = Float.NaN, lLegRoll = Float.NaN;
 
+	/** Elbow bends (radians, forearm swings toward the front of the arm). NaN = a relaxed default. */
+	public float rElbow = Float.NaN, lElbow = Float.NaN;
+
 	/** Head angles are added on top of where the player is looking instead of replacing it. */
 	public boolean headAdditive = true;
 
@@ -21,5 +24,6 @@ public final class Pose {
 	public Pose rLeg(float pitch, float yaw, float roll) { rLegPitch = pitch; rLegYaw = yaw; rLegRoll = roll; return this; }
 	public Pose lLeg(float pitch, float yaw, float roll) { lLegPitch = pitch; lLegYaw = yaw; lLegRoll = roll; return this; }
 	public Pose head(float pitch, float yaw, float roll) { headPitch = pitch; headYaw = yaw; headRoll = roll; return this; }
+	public Pose elbows(float right, float left) { rElbow = right; lElbow = left; return this; }
 	public Pose body(float pitch, float yaw, float roll) { bodyPitch = pitch; bodyYaw = yaw; bodyRoll = roll; return this; }
 }

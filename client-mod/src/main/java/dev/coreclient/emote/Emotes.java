@@ -10,6 +10,7 @@ import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.option.Perspective;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
+import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
@@ -41,6 +42,7 @@ public final class Emotes {
 	private static boolean warnedLocalOnly;
 
 	public static void init() {
+		ArmFeature.register();
 		PayloadTypeRegistry.playC2S().register(EmotePayloads.Send.ID, EmotePayloads.Send.CODEC);
 		PayloadTypeRegistry.playS2C().register(EmotePayloads.Play.ID, EmotePayloads.Play.CODEC);
 		ClientPlayNetworking.registerGlobalReceiver(EmotePayloads.Play.ID, (payload, context) ->
@@ -136,18 +138,45 @@ public final class Emotes {
 
 	// ---------- rendering ----------
 
+	/** How much of the emote is showing right now (0..1, smoothed), or 0 when it isn't playing. */
+	private static float weight(Playing p, long now) {
+		float t = (now - p.start) / 1e9f;
+		float w = Math.min(1f, t / FADE_IN);
+		if (!p.emote.loop) w = Math.min(w, (p.emote.duration - t) / FADE_OUT);
+		if (p.stopAt >= 0) w = Math.min(w, 1f - (now - p.stopAt) / 1e9f / FADE_OUT);
+		if (w <= 0f) return 0f;
+		return w * w * (3f - 2f * w); // smoothstep
+	}
+
+	/** Relaxed bend used when an emote doesn't say how its elbows should look. */
+	private static final float RELAXED = 0.22f;
+
+	/**
+	 * Elbow bends for a player right now (already faded in/out), for the bendy arm renderer.
+	 * Returns false when the player isn't emoting, in which case the vanilla arms are drawn.
+	 */
+	public static boolean elbows(int entityId, float[] out) {
+		Playing p = ACTIVE.get(entityId);
+		if (p == null) return false;
+		long now = System.nanoTime();
+		float w = weight(p, now);
+		if (w <= 0f) return false;
+		Pose pose = POSE;
+		reset(pose);
+		p.emote.pose(pose, (now - p.start) / 1e9f);
+		out[0] = w * (Float.isNaN(pose.rElbow) ? RELAXED : pose.rElbow);
+		out[1] = w * (Float.isNaN(pose.lElbow) ? RELAXED : pose.lElbow);
+		return true;
+	}
+
 	/** Called from the model mixin after vanilla posed the player. */
 	public static void apply(BipedEntityModel<?> model, int entityId) {
 		Playing p = ACTIVE.get(entityId);
 		if (p == null) return;
 		long now = System.nanoTime();
 		float t = (now - p.start) / 1e9f;
-
-		float w = Math.min(1f, t / FADE_IN);
-		if (!p.emote.loop) w = Math.min(w, (p.emote.duration - t) / FADE_OUT);
-		if (p.stopAt >= 0) w = Math.min(w, 1f - (now - p.stopAt) / 1e9f / FADE_OUT);
+		float w = weight(p, now);
 		if (w <= 0f) return;
-		w = w * w * (3f - 2f * w); // smoothstep
 
 		Pose pose = POSE;
 		reset(pose);
@@ -163,6 +192,12 @@ public final class Emotes {
 		blend(model.leftArm, pose.lArmPitch, pose.lArmYaw, pose.lArmRoll, w);
 		blend(model.rightLeg, pose.rLegPitch, pose.rLegYaw, pose.rLegRoll, w);
 		blend(model.leftLeg, pose.lLegPitch, pose.lLegYaw, pose.lLegRoll, w);
+
+		// the bendy arms (ArmFeature) are drawn instead of the straight vanilla ones
+		if (model instanceof PlayerEntityModel && CoreClient.CONFIG.emoteBendArms) {
+			model.rightArm.visible = false;
+			model.leftArm.visible = false;
+		}
 	}
 
 	private static void blend(ModelPart part, float pitch, float yaw, float roll, float w) {
@@ -184,6 +219,7 @@ public final class Emotes {
 		p.lArmPitch = p.lArmYaw = p.lArmRoll = Float.NaN;
 		p.rLegPitch = p.rLegYaw = p.rLegRoll = Float.NaN;
 		p.lLegPitch = p.lLegYaw = p.lLegRoll = Float.NaN;
+		p.rElbow = p.lElbow = Float.NaN;
 		p.headAdditive = true;
 	}
 }
