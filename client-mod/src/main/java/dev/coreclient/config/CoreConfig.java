@@ -21,6 +21,12 @@ public class CoreConfig {
 	public boolean toggleSprint = false;
 	public boolean zoom = true;
 	public boolean customTitle = true;
+	public boolean panorama = true;       // animated world panorama behind the main menu
+
+	// Emotes
+	public boolean emotes = true;          // hold B for the emote wheel
+	public boolean emoteCamera = true;     // switch to front view while emoting
+	public boolean emoteStopOnMove = true; // moving or clicking ends the emote
 
 	// Look
 	public int accent = 0;          // index into Theme.ACCENTS
