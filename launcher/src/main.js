@@ -14,7 +14,7 @@ const updater = lazy('electron-updater');
 const UPDATE = require('./update-config.json');
 const THEMES = require('./themes.json');
 const { Modrinth } = require('./modrinth');
-const { skinPalette } = require('./skin');
+const { skinPalette, skinUrl, UA: SKIN_UA } = require('./skin');
 
 const ROOT = path.join(app.getPath('appData'), '.coreclient');
 const SETTINGS_FILE = path.join(ROOT, 'launcher-settings.json');
@@ -300,6 +300,28 @@ async function refreshSkinPalette() {
   }
 }
 ipcMain.handle('refresh-palette', () => refreshSkinPalette());
+
+// ---------- the 3D player on the home page ----------
+const skinCache = new Map();
+async function fetchDataUrl(url) {
+  const res = await fetch(url, { headers: { 'User-Agent': SKIN_UA } });
+  if (!res.ok) throw new Error(`${res.status}`);
+  return 'data:image/png;base64,' + Buffer.from(await res.arrayBuffer()).toString('base64');
+}
+ipcMain.handle('skin', async () => {
+  const id = account && account.uuid;
+  const key = id || 'steve';
+  if (skinCache.has(key)) return skinCache.get(key);
+  let data = null;
+  if (id) {
+    try { data = await fetchDataUrl(await skinUrl(id)); } catch (_) {}
+  }
+  if (!data) {
+    try { data = await fetchDataUrl(`https://mc-heads.net/skin/${id || 'MHF_Steve'}`); } catch (_) {}
+  }
+  if (data) skinCache.set(key, data);
+  return data;
+});
 
 // theme is read synchronously by the preload so the splash starts in the right color
 ipcMain.on('get-theme', (e) => { e.returnValue = themeOf(loadSettings().theme); });

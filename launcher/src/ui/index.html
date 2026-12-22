@@ -73,6 +73,18 @@
         <p class="status in" id="status">&nbsp;</p>
       </div>
 
+      <div class="stage in" id="stage">
+        <div class="stage-glow"></div>
+        <div class="stage-floor"><span class="ring"></span><span class="ring r2"></span><span class="ring burst" id="stage-burst"></span></div>
+        <canvas id="stage-canvas" aria-label="Your player"></canvas>
+        <div class="pose-picker">
+          <button class="pose-arrow" id="pose-prev" title="Previous pose">&#8249;</button>
+          <span class="pose-name" id="pose-name">Idle</span>
+          <button class="pose-arrow" id="pose-next" title="Next pose">&#8250;</button>
+        </div>
+        <div class="pose-dots" id="pose-dots"></div>
+      </div>
+
       <aside class="side-cards in">
         <div class="card">
           <p class="card-title">In game</p>
@@ -215,6 +227,9 @@
 
   <div class="toast" id="toast" role="status" hidden></div>
 
+  <script src="vendor/skinview3d.bundle.js"></script>
+  <script src="poses.js"></script>
   <script src="renderer.js"></script>
+  <script src="stage.js"></script>
 </body>
 </html>

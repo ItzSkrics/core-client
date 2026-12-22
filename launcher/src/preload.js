@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('coreApi', {
   installUpdate: () => ipcRenderer.invoke('install-update'),
   checkUpdate: () => ipcRenderer.invoke('check-update'),
   refreshPalette: () => ipcRenderer.invoke('refresh-palette'),
+  skin: () => ipcRenderer.invoke('skin'),
   window: (action) => ipcRenderer.send('window', action),
   on: (channel, fn) => {
     if (['log', 'progress', 'state', 'update', 'palette', 'account', 'account-error'].includes(channel)) {

@@ -91,4 +91,4 @@ async function skinPalette(uuid) {
   return analyse(img.toBitmap(), width, height);
 }
 
-module.exports = { skinPalette, analyse };
+module.exports = { skinPalette, analyse, skinUrl, UA };
