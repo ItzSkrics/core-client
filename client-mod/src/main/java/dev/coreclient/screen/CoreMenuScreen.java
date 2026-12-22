@@ -4,6 +4,7 @@ import dev.coreclient.CoreClient;
 import dev.coreclient.ui.Anim;
 import dev.coreclient.ui.Logo;
 import dev.coreclient.ui.LiquidMetal;
+import dev.coreclient.ui.LiquidShader;
 import dev.coreclient.ui.UiButton;
 import dev.coreclient.ui.UiScreen;
 import dev.coreclient.ui.Theme;
@@ -64,8 +65,11 @@ public class CoreMenuScreen extends UiScreen {
 	/** Liquid metal (default), or vanilla's rotating world panorama dimmed so the menu stays readable. */
 	@Override
 	public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
-		if (liquid() && LiquidMetal.background(ctx, this.width, this.height, Anim.cubicOut(Anim.seg(t(), 0f, 1.2f)))) {
-			return;
+		if (liquid()) {
+			float bright = Anim.cubicOut(Anim.seg(t(), 0f, 1.2f));
+			// full-resolution GPU shader; the simpler CPU version if the shader can't run
+			if (LiquidShader.draw(ctx, this.width, this.height, mouseX, mouseY, bright)) return;
+			if (LiquidMetal.background(ctx, this.width, this.height, bright)) return;
 		}
 		if (CoreClient.CONFIG.menuStyle == 2) {
 			super.renderBackground(ctx, mouseX, mouseY, delta);
