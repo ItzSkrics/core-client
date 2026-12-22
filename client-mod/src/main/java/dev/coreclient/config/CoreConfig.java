@@ -23,6 +23,13 @@ public class CoreConfig {
 	public boolean customTitle = true;
 	public boolean panorama = true;       // animated world panorama behind the main menu
 
+	// Cosmetics: one per slot ("" = none). Colours come from your skin (written by the launcher).
+	public String cosHead = "";
+	public String cosBack = "CAPE";
+	public String cosAura = "";
+	public String cosTrail = "";
+	public int[] cosmeticPalette;          // primary, secondary, accent, dark (RGB), or null
+
 	// Emotes
 	public boolean emotes = true;          // hold B for the emote wheel
 	public boolean emoteCamera = true;     // switch to front view while emoting

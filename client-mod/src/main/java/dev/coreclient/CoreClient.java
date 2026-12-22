@@ -1,6 +1,7 @@
 package dev.coreclient;
 
 import dev.coreclient.config.CoreConfig;
+import dev.coreclient.cosmetic.Cosmetics;
 import dev.coreclient.emote.Emotes;
 import dev.coreclient.feature.Features;
 import dev.coreclient.hud.Hud;
@@ -30,11 +31,13 @@ public class CoreClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		Emotes.init();
+		Cosmetics.init();
 		HudElementRegistry.addLast(Identifier.of("core-client", "hud"), (ctx, tick) -> Hud.render(ctx, false));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			Features.tick(client);
 			Emotes.tick(client);
+			Cosmetics.tick(client);
 			// vanilla resets the title on world/screen changes; keep ours applied
 			if (++titleTimer >= 40) {
 				titleTimer = 0;

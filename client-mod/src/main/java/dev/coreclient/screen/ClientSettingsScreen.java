@@ -2,6 +2,8 @@ package dev.coreclient.screen;
 
 import dev.coreclient.CoreClient;
 import dev.coreclient.config.CoreConfig;
+import dev.coreclient.cosmetic.Cosmetic;
+import dev.coreclient.cosmetic.Cosmetics;
 import dev.coreclient.hud.Hud;
 import dev.coreclient.hud.HudModule;
 import dev.coreclient.ui.Anim;
@@ -24,7 +26,7 @@ import java.util.function.BooleanSupplier;
  * a short description and a switch, like the menus in Lunar, Dawn and LabyMod.
  */
 public class ClientSettingsScreen extends UiScreen {
-	private enum Category { HUD("HUD"), GAMEPLAY("Gameplay"), EMOTES("Emotes"), LOOK("Look");
+	private enum Category { HUD("HUD"), COSMETICS("Cosmetics"), EMOTES("Emotes"), GAMEPLAY("Gameplay"), LOOK("Look");
 		final String title; Category(String t) { title = t; } }
 
 	private static Category category = Category.HUD; // remembered while the game runs
@@ -80,6 +82,18 @@ public class ClientSettingsScreen extends UiScreen {
 					cfg.customTitle = !cfg.customTitle;
 					CoreClient.updateTitle();
 				}));
+			}
+			case COSMETICS -> {
+				for (Cosmetic.Slot slot : Cosmetic.Slot.values()) {
+					list.add(new UiButton(0, 0, cw, ch, () -> slot.title, () -> Cosmetics.cycle(slot))
+							.card("Click to change").value(() -> {
+								Cosmetic c = Cosmetics.equipped(slot);
+								return c == null ? "None" : c.title;
+							}));
+				}
+				list.add(new UiButton(0, 0, cw, ch, () -> "Colours", () -> {})
+						.card(cfg.cosmeticPalette != null ? "Matched to your skin" : "Theme colour (launch from Core)")
+						.value(() -> cfg.cosmeticPalette != null ? "Skin" : "Theme"));
 			}
 			case EMOTES -> {
 				list.add(toggle(cw, ch, "Emote wheel", "Hold B, point, release", () -> cfg.emotes, () -> cfg.emotes = !cfg.emotes));
