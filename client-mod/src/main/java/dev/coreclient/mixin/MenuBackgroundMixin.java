@@ -10,12 +10,12 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Liquid metal behind every menu (Singleplayer, Multiplayer, Options, loading screens...) instead of the panorama. */
+/** Core's animated background behind every menu (Singleplayer, Multiplayer, Options, loading screens...) instead of the panorama. */
 @Mixin(Screen.class)
 public abstract class MenuBackgroundMixin {
 	@Inject(method = "renderPanoramaBackground", at = @At("HEAD"), cancellable = true, require = 0)
 	private void core$liquid(DrawContext ctx, float delta, CallbackInfo ci) {
-		if (CoreClient.CONFIG.menuStyle != 0) return;
+		if (!LiquidShader.active()) return;
 		MinecraftClient c = MinecraftClient.getInstance();
 		Screen self = (Screen) (Object) this;
 		int ww = Math.max(1, c.getWindow().getWidth()), wh = Math.max(1, c.getWindow().getHeight());

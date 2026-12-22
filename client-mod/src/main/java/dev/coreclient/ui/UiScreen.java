@@ -54,7 +54,7 @@ public abstract class UiScreen extends Screen {
 	public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
 		if (this.client != null && this.client.world != null) {
 			ctx.fill(0, 0, this.width, this.height, 0xB0080A0F);
-		} else if (dev.coreclient.CoreClient.CONFIG.menuStyle == 0
+		} else if (LiquidShader.active()
 				&& LiquidShader.draw(ctx, this.width, this.height, mouseX, mouseY, 1f)) {
 			ctx.fill(0, 0, this.width, this.height, 0x90080A0F); // keep panels readable on top of the metal
 		} else {

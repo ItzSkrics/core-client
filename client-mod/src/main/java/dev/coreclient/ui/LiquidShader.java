@@ -52,9 +52,45 @@ public final class LiquidShader {
 		return usable;
 	}
 
+	/** Menu background choices, in the order the Look tab cycles through them. */
+	public static final int[] STYLE_ORDER = {0, 3, 4, 5, 6, 7, 8, 1, 2};
+	public static final String[] STYLE_NAMES = {"Liquid metal", "Panorama", "Plain", "Silk", "Aurora", "Gradient", "Contours", "Smoke", "Stars"};
+
+	/** Shader mode for a menuStyle setting, or -1 for Panorama and Plain (no shader). */
+	public static int shaderMode(int style) {
+		return switch (style) {
+			case 0 -> 0;
+			case 3 -> 1;
+			case 4 -> 2;
+			case 5 -> 3;
+			case 6 -> 4;
+			case 7 -> 5;
+			case 8 -> 6;
+			default -> -1;
+		};
+	}
+
+	public static String styleName(int style) {
+		return style >= 0 && style < STYLE_NAMES.length ? STYLE_NAMES[style] : STYLE_NAMES[0];
+	}
+
+	/** The next background after this one (for the settings card). */
+	public static int nextStyle(int style) {
+		for (int i = 0; i < STYLE_ORDER.length; i++) {
+			if (STYLE_ORDER[i] == style) return STYLE_ORDER[(i + 1) % STYLE_ORDER.length];
+		}
+		return 0;
+	}
+
+	/** Whether the current setting is drawn by this shader. */
+	public static boolean active() {
+		return shaderMode(dev.coreclient.CoreClient.CONFIG.menuStyle) >= 0;
+	}
+
 	/** Draws the background. Returns false if the shader can't be used (the caller falls back). */
 	public static boolean draw(DrawContext ctx, int w, int h, int mouseX, int mouseY, float brightness) {
-		if (!usable()) return false;
+		int mode = shaderMode(dev.coreclient.CoreClient.CONFIG.menuStyle);
+		if (mode < 0 || !usable()) return false;
 		try {
 			if (params == null) {
 				params = new NativeImageBackedTexture(() -> "core-client liquid params", new NativeImage(6, 1, false));
@@ -89,7 +125,7 @@ public final class LiquidShader {
 			img.setColorArgb(0, 0, argb(255, (tv >> 16) & 255, (tv >> 8) & 255, tv & 255));
 			img.setColorArgb(1, 0, argb(b, (acc >> 16) & 255, (acc >> 8) & 255, acc & 255));
 			img.setColorArgb(2, 0, argb(myv & 255, (mxv >> 8) & 255, mxv & 255, (myv >> 8) & 255));
-			img.setColorArgb(3, 0, argb(255, (asp >> 8) & 255, asp & 255, 0));
+			img.setColorArgb(3, 0, argb(255, (asp >> 8) & 255, asp & 255, mode));
 			int cx = Math.round(Math.max(0f, Math.min(1f, clickX)) * 65535f), cy = Math.round(Math.max(0f, Math.min(1f, clickY)) * 65535f);
 			int ag = Math.min(65535, Math.round(age * 5000f));
 			img.setColorArgb(4, 0, argb(cy & 255, (cx >> 8) & 255, cx & 255, (cy >> 8) & 255));

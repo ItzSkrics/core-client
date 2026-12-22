@@ -128,9 +128,9 @@ public class UiButton {
 
 	/** Press animation: squash in fast, then spring back with a little wobble. */
 	private float pressScale(float k) {
-		if (k < 0.08f) return 1f - 0.07f * (k / 0.08f);
+		if (k < 0.08f) return 1f - 0.045f * (k / 0.08f);
 		float u = k - 0.08f;
-		return 1f - 0.07f * (float) (Math.exp(-u * 12.0) * Math.cos(u * 32.0));
+		return 1f - 0.045f * (float) (Math.exp(-u * 14.0) * Math.cos(u * 26.0));
 	}
 
 	public void render(DrawContext ctx, int mx, int my, float dt) {
@@ -158,7 +158,7 @@ public class UiButton {
 			int by = Math.round(y + slideY);
 			int drained = Math.round(h * Math.min(1f, k / 0.35f)); // the flash slides down as it fades
 			int col = metal ? 0xFFFFFF : Theme.accent();
-			Ui.round(ctx, x, by + drained, w, h - drained, Theme.withAlpha(col & 0xFFFFFF, Math.round(150 * flash)));
+			Ui.round(ctx, x, by + drained, w, h - drained, Theme.withAlpha(col & 0xFFFFFF, Math.round(90 * flash)));
 		}
 		ctx.getMatrices().popMatrix();
 	}

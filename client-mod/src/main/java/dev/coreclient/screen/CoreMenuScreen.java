@@ -58,8 +58,9 @@ public class CoreMenuScreen extends UiScreen {
 		add(UiButton.of(cx, y, BW, BH, "Quit", () -> client.scheduleStop()).metal());
 	}
 
+	/** Any of Core's animated backgrounds (they all get the chrome logo). */
 	private static boolean liquid() {
-		return CoreClient.CONFIG.menuStyle == 0;
+		return LiquidShader.active();
 	}
 
 	/** Liquid metal (default), or vanilla's rotating world panorama dimmed so the menu stays readable. */
@@ -69,7 +70,7 @@ public class CoreMenuScreen extends UiScreen {
 			float bright = Anim.cubicOut(Anim.seg(t(), 0f, 1.2f));
 			// full-resolution GPU shader; the simpler CPU version if the shader can't run
 			if (LiquidShader.draw(ctx, this.width, this.height, mouseX, mouseY, bright)) return;
-			if (LiquidMetal.background(ctx, this.width, this.height, bright)) return;
+			if (CoreClient.CONFIG.menuStyle == 0 && LiquidMetal.background(ctx, this.width, this.height, bright)) return;
 		}
 		if (CoreClient.CONFIG.menuStyle == 2) {
 			super.renderBackground(ctx, mouseX, mouseY, delta);

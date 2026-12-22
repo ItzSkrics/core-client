@@ -14,6 +14,7 @@ import dev.coreclient.ui.Ui;
 import dev.coreclient.ui.UiButton;
 import dev.coreclient.ui.UiScreen;
 import dev.coreclient.ui.UiSlider;
+import dev.coreclient.ui.LiquidShader;
 import dev.coreclient.feature.Crosshair;
 import dev.coreclient.feature.Features;
 import dev.coreclient.feature.Grading;
@@ -175,8 +176,8 @@ public class ClientSettingsScreen extends UiScreen {
 			}
 			case LOOK -> {
 				list.add(toggle(cw, ch, "Core main menu", "Replaces the title screen", () -> cfg.customMenu, () -> cfg.customMenu = !cfg.customMenu));
-				list.add(cycle(cw, ch, "Menu background", "Behind the main menu", () -> new String[]{"Liquid metal", "Panorama", "Plain"}[Math.floorMod(cfg.menuStyle, 3)],
-						() -> cfg.menuStyle = Math.floorMod(cfg.menuStyle + 1, 3)));
+				list.add(cycle(cw, ch, "Menu background", "Behind every menu", () -> LiquidShader.styleName(cfg.menuStyle),
+						() -> cfg.menuStyle = LiquidShader.nextStyle(cfg.menuStyle)));
 				list.add(new UiButton(0, 0, cw, ch, () -> "Accent", () -> {
 					cfg.accent = Math.floorMod(cfg.accent + 1, Theme.ACCENTS.length);
 					cfg.save();
