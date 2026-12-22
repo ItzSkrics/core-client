@@ -1,6 +1,8 @@
 package dev.coreclient.hud;
 
+import dev.coreclient.feature.Combat;
 import dev.coreclient.feature.CpsCounter;
+import net.minecraft.item.Items;
 import dev.coreclient.feature.Features;
 import dev.coreclient.screen.HudEditorScreen;
 import net.minecraft.client.MinecraftClient;
@@ -35,8 +37,56 @@ public final class Hud {
 					c -> c.getCurrentServerEntry() != null),
 			new TextModule("clock", "Clock", "", 0.92f, 0.065f, c -> LocalTime.now().format(CLOCK)),
 			new TextModule("sprint", "Sprint status", "", 0.40f, 0.94f, c -> "Sprinting (Toggled)",
-					c -> Features.isSprintToggleActive())
+					c -> Features.isSprintToggleActive()),
+			new TextModule("reach", "Reach", "REACH", 0.008f, 0.31f, c -> Combat.reachText()),
+			new TextModule("combo", "Combo", "COMBO", 0.008f, 0.369f, c -> String.valueOf(Combat.combo())),
+			new TextModule("speed", "Speed", "BPS", 0.008f, 0.428f, c -> String.format("%.1f", Features.speed())),
+			new TextModule("totems", "Totems", "TOTEMS", 0.008f, 0.487f, Hud::totemText,
+					c -> totems(c) > 0),
+			new TextModule("memory", "Memory", "MEM", 0.80f, 0.118f, Hud::memory),
+			new TextModule("biome", "Biome", "", 0.008f, 0.546f, Hud::biome),
+			new TextModule("day", "Day counter", "DAY", 0.008f, 0.605f,
+					c -> c.world == null ? "1" : String.valueOf(c.world.getTimeOfDay() / 24000L + 1)),
+			new EffectsModule(),
+			new TargetModule()
 	);
+
+	private static int totems(MinecraftClient c) {
+		if (c.player == null) return 0;
+		var inv = c.player.getInventory();
+		int n = 0;
+		for (int i = 0; i < inv.size(); i++) {
+			var st = inv.getStack(i);
+			if (st.isOf(Items.TOTEM_OF_UNDYING)) n += st.getCount();
+		}
+		return n;
+	}
+
+	private static String totemText(MinecraftClient c) {
+		return String.valueOf(totems(c));
+	}
+
+	private static String memory(MinecraftClient c) {
+		Runtime r = Runtime.getRuntime();
+		long used = (r.totalMemory() - r.freeMemory()) >> 20, max = r.maxMemory() >> 20;
+		return (used * 100 / Math.max(1, max)) + "%  " + used + "/" + max + " MB";
+	}
+
+	private static String biome(MinecraftClient c) {
+		if (c.world == null || c.player == null) return "Plains";
+		return c.world.getBiome(c.player.getBlockPos()).getKey()
+				.map(k -> words(k.getValue().getPath())).orElse("?");
+	}
+
+	private static String words(String id) {
+		StringBuilder b = new StringBuilder();
+		for (String w : id.split("_")) {
+			if (w.isEmpty()) continue;
+			if (b.length() > 0) b.append(' ');
+			b.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+		}
+		return b.toString();
+	}
 
 	public static void render(DrawContext ctx, boolean editor) {
 		MinecraftClient client = MinecraftClient.getInstance();

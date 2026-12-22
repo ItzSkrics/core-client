@@ -32,6 +32,7 @@ public class CoreClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		Emotes.init();
+		dev.coreclient.feature.Combat.init();
 		Cosmetics.init();
 		HudElementRegistry.addLast(Identifier.of("core-client", "hud"), (ctx, tick) -> Hud.render(ctx, false));
 

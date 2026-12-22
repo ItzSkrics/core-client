@@ -6,7 +6,12 @@
     "MinecraftClientMixin",
     "BipedModelMixin",
     "PlayerModelAccessor",
-    "PlayerArmMixin"
+    "PlayerArmMixin",
+    "InGameHudMixin",
+    "FreelookMixin",
+    "CameraMixin",
+    "ClientWorldMixin",
+    "SimpleOptionAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

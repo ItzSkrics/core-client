@@ -23,6 +23,25 @@ public class CoreConfig {
 	public boolean customTitle = true;
 	public boolean panorama = true;       // animated world panorama behind the main menu
 
+	// Gameplay mods
+	public boolean fullbright = false;
+	public double savedGamma = 0.5;        // brightness to go back to when fullbright is turned off
+	public boolean clearWeather = false;   // no rain or thunder (only for you)
+	public int timeLock = 0;               // 0 off, 1 day, 2 sunset, 3 night, 4 sunrise (only for you)
+	public boolean freelook = true;        // hold Left Alt to look around without turning
+	public int crosshair = 0;              // 0 vanilla, 1 cross, 2 dot, 3 circle, 4 plus dot
+	public boolean crosshairAccent = false;
+	public boolean hideScoreboard = false;
+	public boolean hideEffectIcons = true; // hide vanilla effect icons when the Effects module is on
+
+	// Colour grading
+	public boolean grading = true;
+	public String gradeLook = "VIVID";
+	public boolean gradeEdited = false;
+	public float gradeStrength = 0.75f;
+	public float gradeExposure = 0.05f, gradeContrast = 1.12f, gradeSaturation = 1.25f;
+	public float gradeTemperature = 0.05f, gradeTint = 0f, gradeVignette = 0.15f, gradeSharpen = 0.25f;
+
 	// Cosmetics: one per slot ("" = none). Colours come from your skin (written by the launcher).
 	public String cosHead = "";
 	public String cosBack = "CAPE";
@@ -47,7 +66,7 @@ public class CoreConfig {
 	public Map<String, float[]> positions = new LinkedHashMap<>();
 
 	/** Modules that start switched off for a clean first look (players can turn them on). */
-	private static final java.util.Set<String> OFF_BY_DEFAULT = java.util.Set.of("coords", "direction", "server", "clock");
+	private static final java.util.Set<String> OFF_BY_DEFAULT = java.util.Set.of("coords", "direction", "server", "clock", "memory", "biome", "day", "speed");
 
 	public boolean isOn(String id) {
 		Boolean v = modules.get(id);

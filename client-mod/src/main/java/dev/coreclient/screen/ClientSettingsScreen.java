@@ -12,6 +12,10 @@ import dev.coreclient.ui.Theme;
 import dev.coreclient.ui.Ui;
 import dev.coreclient.ui.UiButton;
 import dev.coreclient.ui.UiScreen;
+import dev.coreclient.ui.UiSlider;
+import dev.coreclient.feature.Crosshair;
+import dev.coreclient.feature.Features;
+import dev.coreclient.feature.Grading;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.TitleScreen;
@@ -26,7 +30,7 @@ import java.util.function.BooleanSupplier;
  * a short description and a switch, like the menus in Lunar, Dawn and LabyMod.
  */
 public class ClientSettingsScreen extends UiScreen {
-	private enum Category { HUD("HUD"), COSMETICS("Cosmetics"), EMOTES("Emotes"), GAMEPLAY("Gameplay"), LOOK("Look");
+	private enum Category { HUD("HUD"), MODS("Mods"), COLOUR("Colour"), COSMETICS("Cosmetics"), EMOTES("Emotes"), LOOK("Look");
 		final String title; Category(String t) { title = t; } }
 
 	private static Category category = Category.HUD; // remembered while the game runs
@@ -36,10 +40,20 @@ public class ClientSettingsScreen extends UiScreen {
 			"coords", "Your X Y Z position", "direction", "Which way you face", "keystrokes", "WASD, mouse and space",
 			"armor", "Armor and durability", "server", "Current server address", "clock", "Real-world time",
 			"sprint", "Shows toggle sprint");
+	private static final Map<String, String> HUD_DESC_2 = Map.of(
+			"reach", "Distance of your last hit", "combo", "Hits in a row", "speed", "Blocks per second",
+			"totems", "Totems in your inventory", "memory", "RAM the game is using", "biome", "Biome you're in",
+			"day", "Days in this world", "effects", "Potion effects and time left", "target", "Health of who you hit");
 
 	private int px, py, pw, ph, sideW;
 	private final List<UiButton> cards = new ArrayList<>();
+	private final List<UiSlider> sliders = new ArrayList<>();
+	private UiButton lookCard;
 	private float categoryTime;
+	private static int page;
+	private int pages = 1;
+	private long lastPeek;
+	private float peek; // 0..1 while dragging a colour slider: the menu fades so you can see the world
 
 	public ClientSettingsScreen(Screen parent) {
 		super("Core", parent);
@@ -65,28 +79,66 @@ public class ClientSettingsScreen extends UiScreen {
 
 		// cards
 		cards.clear();
-		int cx = px + sideW + 4, cw = (pw - sideW - 4 - 12 - 6) / 2, ch = 32, gap = 6;
+		sliders.clear();
+		lookCard = null;
+		boolean compact = category == Category.COLOUR;
+		int cx = px + sideW + 4, cw = (pw - sideW - 4 - 12 - 6) / 2, ch = compact ? 28 : 32, gap = compact ? 5 : 6;
 		int cy = py + 40;
 		List<UiButton> list = new ArrayList<>();
 		switch (category) {
 			case HUD -> {
 				for (HudModule m : Hud.MODULES) {
-					list.add(UiButton.of(0, 0, cw, ch, m.name, () -> cfg.toggle(m.id)).toggle(m::enabled)
-							.card(HUD_DESC.getOrDefault(m.id, "")));
+					String d = HUD_DESC.getOrDefault(m.id, HUD_DESC_2.getOrDefault(m.id, ""));
+					list.add(UiButton.of(0, 0, cw, ch, m.name, () -> cfg.toggle(m.id)).toggle(m::enabled).card(d));
 				}
 			}
-			case GAMEPLAY -> {
-				list.add(toggle(cw, ch, "Toggle sprint", "Keep sprinting while walking", () -> cfg.toggleSprint, () -> cfg.toggleSprint = !cfg.toggleSprint));
+			case MODS -> {
+				list.add(toggle(cw, ch, "Freelook", "Hold Left Alt to look around", () -> cfg.freelook, () -> cfg.freelook = !cfg.freelook));
+				list.add(toggle(cw, ch, "Fullbright", "See clearly in the dark", () -> cfg.fullbright, () -> cfg.fullbright = !cfg.fullbright));
 				list.add(toggle(cw, ch, "Zoom", "Hold C to zoom in", () -> cfg.zoom, () -> cfg.zoom = !cfg.zoom));
+				list.add(toggle(cw, ch, "Toggle sprint", "Keep sprinting while walking", () -> cfg.toggleSprint, () -> cfg.toggleSprint = !cfg.toggleSprint));
+				list.add(new UiButton(0, 0, cw, ch, () -> "Crosshair", () -> {
+					cfg.crosshair = Math.floorMod(cfg.crosshair + 1, Crosshair.STYLES.length);
+					cfg.save();
+				}).card("Click to change").value(() -> Crosshair.STYLES[Math.floorMod(cfg.crosshair, Crosshair.STYLES.length)]));
+				list.add(new UiButton(0, 0, cw, ch, () -> "Crosshair colour", () -> {
+					cfg.crosshairAccent = !cfg.crosshairAccent;
+					cfg.save();
+				}).card("For custom crosshairs").value(() -> cfg.crosshairAccent ? "Accent" : "White"));
+				list.add(new UiButton(0, 0, cw, ch, () -> "Time changer", () -> {
+					cfg.timeLock = Math.floorMod(cfg.timeLock + 1, Features.TIMES.length);
+					cfg.save();
+				}).card("Only you see it").value(() -> Features.TIMES[Math.floorMod(cfg.timeLock, Features.TIMES.length)]));
+				list.add(toggle(cw, ch, "Clear weather", "No rain, only for you", () -> cfg.clearWeather, () -> cfg.clearWeather = !cfg.clearWeather));
+				list.add(toggle(cw, ch, "Hide scoreboard", "Removes the sidebar", () -> cfg.hideScoreboard, () -> cfg.hideScoreboard = !cfg.hideScoreboard));
+				list.add(toggle(cw, ch, "Hide effect icons", "When the Effects HUD is on", () -> cfg.hideEffectIcons, () -> cfg.hideEffectIcons = !cfg.hideEffectIcons));
 				list.add(toggle(cw, ch, "Window title", "Shows Core Client in the title", () -> cfg.customTitle, () -> {
 					cfg.customTitle = !cfg.customTitle;
 					CoreClient.updateTitle();
 				}));
 			}
+			case COLOUR -> {
+				list.add(toggle(cw, ch, "Colour grading", "Film-style looks", () -> cfg.grading, () -> cfg.grading = !cfg.grading));
+				lookCard = new UiButton(0, 0, cw, ch, () -> "Look", () -> Grading.cycleLook(1))
+						.card("Click: next \u00B7 right-click: back").value(Grading::lookTitle);
+				list.add(lookCard);
+				list.add(slider(cw, ch, "Strength", 0f, 1f, 0.05f, () -> cfg.gradeStrength, v -> cfg.gradeStrength = v, false, ClientSettingsScreen::pct));
+				list.add(slider(cw, ch, "Brightness", -1f, 1f, 0.05f, () -> cfg.gradeExposure, v -> cfg.gradeExposure = v, true, ClientSettingsScreen::signed));
+				list.add(slider(cw, ch, "Contrast", 0.5f, 1.5f, 0.02f, () -> cfg.gradeContrast, v -> cfg.gradeContrast = v, true, ClientSettingsScreen::pct));
+				list.add(slider(cw, ch, "Saturation", 0f, 2f, 0.05f, () -> cfg.gradeSaturation, v -> cfg.gradeSaturation = v, true, ClientSettingsScreen::pct));
+				list.add(slider(cw, ch, "Temperature", -1f, 1f, 0.05f, () -> cfg.gradeTemperature, v -> cfg.gradeTemperature = v, true,
+						v -> Math.abs(v) < 0.025f ? "Neutral" : (v > 0 ? "Warm " : "Cool ") + Math.round(Math.abs(v) * 100)));
+				list.add(slider(cw, ch, "Tint", -1f, 1f, 0.05f, () -> cfg.gradeTint, v -> cfg.gradeTint = v, true,
+						v -> Math.abs(v) < 0.025f ? "Neutral" : (v > 0 ? "Pink " : "Green ") + Math.round(Math.abs(v) * 100)));
+				list.add(slider(cw, ch, "Vignette", 0f, 1f, 0.05f, () -> cfg.gradeVignette, v -> cfg.gradeVignette = v, true, ClientSettingsScreen::pct));
+				list.add(slider(cw, ch, "Clarity", 0f, 1f, 0.05f, () -> cfg.gradeSharpen, v -> cfg.gradeSharpen = v, true, ClientSettingsScreen::pct));
+				list.add(UiButton.of(0, 0, cw, ch, "Reset look", () -> Grading.applyLook(Grading.Look.of(cfg.gradeLook)))
+						.card("Undo your slider changes").value(() -> "\u21BA"));
+			}
 			case COSMETICS -> {
 				list.add(UiButton.of(0, 0, cw, ch, "Open wardrobe", () -> client.setScreen(new WardrobeScreen(this)))
 						.card(client.player != null ? "Preview everything on you" : "Join a world to preview")
-						.value(() -> "→"));
+						.value(() -> "\u2192"));
 				for (Cosmetic.Slot slot : Cosmetic.Slot.values()) {
 					list.add(new UiButton(0, 0, cw, ch, () -> slot.title, () -> Cosmetics.cycle(slot))
 							.card("Click to change").value(() -> {
@@ -121,12 +173,70 @@ public class ClientSettingsScreen extends UiScreen {
 				}).card("Opacity behind HUD").value(() -> Math.round(cfg.hudOpacity / 2.55f) + "%"));
 			}
 		}
-		for (int i = 0; i < list.size(); i++) {
-			UiButton b = list.get(i);
+
+		// pages, when a category has more cards than fit
+		int rows = Math.max(1, (py + ph - 8 - cy + gap) / (ch + gap));
+		int perPage = rows * 2;
+		pages = Math.max(1, (list.size() + perPage - 1) / perPage);
+		if (page >= pages) page = pages - 1;
+		List<UiButton> shown = list.subList(page * perPage, Math.min(list.size(), (page + 1) * perPage));
+		for (int i = 0; i < shown.size(); i++) {
+			UiButton b = shown.get(i);
 			b.x = cx + (i % 2) * (cw + gap);
 			b.y = cy + (i / 2) * (ch + gap);
 			cards.add(add(b));
+			if (b instanceof UiSlider sl) sliders.add(sl);
 		}
+		if (pages > 1) {
+			int ax = px + pw - 12 - 64;
+			add(UiButton.of(ax, py + 12, 14, 14, "\u2039", () -> turnPage(-1)));
+			add(UiButton.of(ax + 44, py + 12, 14, 14, "\u203A", () -> turnPage(1)));
+		}
+	}
+
+	private void turnPage(int dir) {
+		page = Math.floorMod(page + dir, pages);
+		categoryTime = time;
+		init();
+	}
+
+	private UiSlider slider(int w, int h, String title, float min, float max, float step, java.util.function.Supplier<Float> get,
+							java.util.function.Consumer<Float> set, boolean editsLook, java.util.function.Function<Float, String> fmt) {
+		return new UiSlider(w, h, title, min, max, step, get, v -> {
+			set.accept(v);
+			if (editsLook) CoreClient.CONFIG.gradeEdited = true;
+			Grading.markDirty();
+		}, fmt);
+	}
+
+	private static String pct(float v) {
+		return Math.round(v * 100) + "%";
+	}
+
+	private static String signed(float v) {
+		int n = Math.round(v * 100);
+		return (n > 0 ? "+" : "") + n;
+	}
+
+	@Override
+	protected void onMouse(int mouseX, int mouseY, boolean leftDown, boolean leftPressed, boolean rightPressed) {
+		boolean dragging = false;
+		for (UiSlider s : sliders) dragging |= s.drag(mouseX, mouseY, leftDown, leftPressed);
+		long now = System.nanoTime();
+		float dt = lastPeek == 0 ? 0f : Math.min(0.1f, (now - lastPeek) / 1e9f);
+		lastPeek = now;
+		peek = Ui.approach(peek, dragging ? 1f : 0f, 10f, dt);
+		if (rightPressed && lookCard != null && lookCard.isOver(mouseX, mouseY)) Grading.cycleLook(-1);
+	}
+
+	@Override
+	public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+		if (category == Category.COLOUR && this.client != null && this.client.world != null) {
+			// light dim so you can judge the colours
+			ctx.fill(0, 0, this.width, this.height, Theme.withAlpha(0x080A0F, Math.round(0x40 * (1f - peek))));
+			return;
+		}
+		super.renderBackground(ctx, mouseX, mouseY, delta);
 	}
 
 	private UiButton toggle(int w, int h, String title, String desc, BooleanSupplier state, Runnable flip) {
@@ -139,6 +249,7 @@ public class ClientSettingsScreen extends UiScreen {
 	private void switchTo(Category c) {
 		if (category == c) return;
 		category = c;
+		page = 0;
 		categoryTime = time;
 		init();
 	}
@@ -154,7 +265,8 @@ public class ClientSettingsScreen extends UiScreen {
 			} else {
 				// cards rise in one after another when the menu opens or the category changes
 				float p = Anim.cubicOut(Anim.seg(time, Math.max(categoryTime, 0.05f) + i * 0.025f, 0.25f));
-				b.alpha = p * open;
+				boolean held = b instanceof UiSlider sl && sl.isDragging();
+				b.alpha = p * open * (held ? 1f : 1f - 0.75f * peek);
 				b.slideY = (1f - p) * 6f;
 			}
 		}
@@ -177,8 +289,9 @@ public class ClientSettingsScreen extends UiScreen {
 		int y = Math.round(py + (1f - a) * 6f);
 
 		// panel + sidebar
-		Ui.round(ctx, px, y, pw, ph, Theme.fade(0xF20E1117, a));
-		Ui.round(ctx, px + 3, y + 3, sideW - 6, ph - 6, Theme.fade(0x0DFFFFFF, a));
+		float panel = a * (1f - 0.8f * peek);
+		Ui.round(ctx, px, y, pw, ph, Theme.fade(0xF20E1117, panel));
+		Ui.round(ctx, px + 3, y + 3, sideW - 6, ph - 6, Theme.fade(0x0DFFFFFF, panel));
 
 		// brand in the sidebar
 		Logo.mark(ctx, px + 20, y + 20, 18, a);
@@ -191,7 +304,12 @@ public class ClientSettingsScreen extends UiScreen {
 		for (UiButton b : cards) if (b.isToggleOn()) on++;
 		String count = cards.stream().anyMatch(UiButton::isToggle) ? on + " on" : "";
 		Ui.text(ctx, count, cx + Ui.width(category.title) + 8, y + 16, Theme.fade(0xFF5C6475, a));
+		if (pages > 1) {
+			String pg = (page + 1) + "/" + pages;
+			int ax = px + pw - 12 - 64;
+			Ui.centered(ctx, pg, ax + 29, y + 15, Theme.fade(0xFF8A93A6, a));
+		}
 		String hint = "Right Shift";
-		Ui.scaled(ctx, hint, px + pw - 12 - Math.round(Ui.width(hint) * 0.75f), y + 17, 0.75f, Theme.fade(0xFF5C6475, a), false);
+		if (pages <= 1) Ui.scaled(ctx, hint, px + pw - 12 - Math.round(Ui.width(hint) * 0.75f), y + 17, 0.75f, Theme.fade(0xFF5C6475, a), false);
 	}
 }
