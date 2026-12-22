@@ -31,6 +31,7 @@ public class CoreClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		dev.coreclient.feature.Keys.init();
 		Emotes.init();
 		dev.coreclient.feature.Combat.init();
 		Cosmetics.init();

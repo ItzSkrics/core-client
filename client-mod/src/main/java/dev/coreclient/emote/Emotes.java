@@ -110,7 +110,7 @@ public final class Emotes {
 		var cfg = CoreClient.CONFIG;
 		long h = client.getWindow().getHandle();
 
-		boolean keyDown = GLFW.glfwGetKey(h, GLFW.GLFW_KEY_B) == GLFW.GLFW_PRESS;
+		boolean keyDown = dev.coreclient.feature.Keys.isDown(dev.coreclient.feature.Keys.EMOTES);
 		if (cfg.emotes && keyDown && !wheelKeyWasDown && client.currentScreen == null && client.player != null) {
 			client.setScreen(new EmoteWheelScreen());
 		}

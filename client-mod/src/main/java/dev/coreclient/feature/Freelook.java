@@ -11,8 +11,19 @@ public final class Freelook {
 	public static float yaw, pitch;
 	private static Perspective saved;
 
-	static void tick(MinecraftClient c, boolean keyDown) {
+	private static boolean keyWas, toggled;
+
+	static void tick(MinecraftClient c, boolean keyHeld) {
 		boolean can = c.player != null && c.currentScreen == null;
+		boolean keyDown = keyHeld;
+		if (dev.coreclient.CoreClient.CONFIG.freelookToggle) {
+			if (keyHeld && !keyWas && can) toggled = !toggled;
+			if (c.player == null) toggled = false;
+			keyDown = toggled;
+		} else {
+			toggled = false;
+		}
+		keyWas = keyHeld;
 		if (keyDown && can && !active) {
 			active = true;
 			saved = c.options.getPerspective();

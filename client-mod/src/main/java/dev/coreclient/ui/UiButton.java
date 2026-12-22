@@ -38,6 +38,30 @@ public class UiButton {
 		return new UiButton(x, y, w, h, () -> label, action);
 	}
 
+	private Runnable settings;
+	private float settingsHover;
+
+	/** Adds a "..." button on a mod card that opens its settings. */
+	public UiButton settings(Runnable open) {
+		this.settings = open;
+		return this;
+	}
+
+	public boolean hasSettings() {
+		return settings != null;
+	}
+
+	public void openSettings() {
+		if (settings != null) settings.run();
+	}
+
+	/** The "..." area: left of the switch on a mod card. */
+	public boolean overSettings(double mx, double my) {
+		if (settings == null || desc == null) return false;
+		int right = x + w - (toggleState != null ? 36 : 8);
+		return mx >= right - 18 && mx < right && my >= y && my < y + h;
+	}
+
 	public UiButton toggle(BooleanSupplier state) {
 		this.toggleState = state;
 		return this;
@@ -101,6 +125,15 @@ public class UiButton {
 			if (on) Ui.round(ctx, bx, by + 6, 2, h - 12, Theme.fade(accent, alpha));
 			Ui.text(ctx, label.get(), bx + 9, by + 7, Theme.fade(Theme.TEXT, alpha));
 			Ui.scaled(ctx, desc, bx + 9, by + 19, 0.75f, Theme.fade(0xFF6B7385, alpha), false);
+			if (settings != null) {
+				// "..." button that opens this mod's settings
+				settingsHover = Ui.approach(settingsHover, overSettings(mx, my) ? 1f : 0f, 18f, dt);
+				int right = bx + w - (toggleState != null ? 36 : 8);
+				int sx = right - 18, sy = by + (h - 14) / 2;
+				Ui.round(ctx, sx, sy, 16, 14, Theme.fade(Theme.withAlpha(0xFFFFFF, Math.round(10 + 26 * settingsHover)), alpha));
+				int dc = Theme.fade(Theme.mix(0xFF8A93A6, Theme.TEXT, settingsHover), alpha);
+				for (int i = 0; i < 3; i++) ctx.fill(sx + 4 + i * 3, sy + 6, sx + 6 + i * 3, sy + 8, dc);
+			}
 			if (toggleState != null) {
 				knob = knob < 0 ? (on ? 1f : 0f) : Ui.approach(knob, on ? 1f : 0f, 18f, dt);
 				int pw = 20, ph = 10, px = bx + w - pw - 8, py = by + (h - ph) / 2;

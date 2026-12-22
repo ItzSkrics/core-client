@@ -13,21 +13,22 @@ import org.lwjgl.glfw.GLFW;
 public final class Features {
 	private Features() {}
 
-	private static boolean zooming;
-	private static int savedFov;
-	private static boolean savedSmooth;
 	private static boolean menuKeyWasDown;
 	private static boolean sprintForced;
 
-	/** Time of day for each Time changer setting (off, day, sunset, night, sunrise). */
-	public static final String[] TIMES = {"Off", "Day", "Sunset", "Night", "Sunrise"};
-	private static final long[] TIME_VALUES = {-1, 6000, 12500, 18000, 23200};
-
 	/** The time you locked, or -1 when the server's time is used. */
 	public static long lockedTime() {
-		int i = CoreClient.CONFIG.timeLock;
-		return i > 0 && i < TIME_VALUES.length ? TIME_VALUES[i] : -1;
+		var c = CoreClient.CONFIG;
+		return c.timeLockOn ? Math.floorMod(c.timeOfDay, 24000) : -1;
 	}
+
+	/** Minecraft time (0 = 6:00) as a clock, e.g. 6000 -> 12:00. */
+	public static String clock(int ticks) {
+		int minutes = (int) ((Math.floorMod(ticks, 24000) / 1000.0 + 6) * 60) % (24 * 60);
+		return String.format("%02d:%02d", minutes / 60, minutes % 60);
+	}
+
+	private static boolean fullbrightKeyWas, editorKeyWas;
 
 	private static double lastX, lastZ;
 	private static float speed;
@@ -48,26 +49,31 @@ public final class Features {
 		boolean inGame = client.player != null && client.currentScreen == null;
 
 		// Right Shift opens Core settings
-		boolean menuDown = GLFW.glfwGetKey(h, GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
+		boolean menuDown = Keys.isDown(Keys.MENU);
 		if (inGame && menuDown && !menuKeyWasDown) {
 			client.setScreen(new ClientSettingsScreen(null));
 		}
 		menuKeyWasDown = menuDown;
 
-		// Zoom: hold C
-		boolean wantZoom = cfg.zoom && inGame && GLFW.glfwGetKey(h, GLFW.GLFW_KEY_C) == GLFW.GLFW_PRESS;
-		if (wantZoom && !zooming) {
-			savedFov = o.getFov().getValue();
-			savedSmooth = o.smoothCameraEnabled;
-			o.getFov().setValue(30);
-			o.smoothCameraEnabled = true;
-			zooming = true;
-		} else if (!wantZoom && zooming) {
-			stopZoom(client);
-		}
+		// Zoom
+		Zoom.tick(client, inGame);
 
-		// Freelook: hold Left Alt
-		Freelook.tick(client, cfg.freelook && GLFW.glfwGetKey(h, GLFW.GLFW_KEY_LEFT_ALT) == GLFW.GLFW_PRESS);
+		// Fullbright and HUD editor keys (unbound unless you set them)
+		boolean fbDown = inGame && Keys.isDown(Keys.FULLBRIGHT);
+		if (fbDown && !fullbrightKeyWas) {
+			cfg.fullbright = !cfg.fullbright;
+			cfg.save();
+			if (client.player != null) {
+				client.player.sendMessage(net.minecraft.text.Text.literal("Fullbright " + (cfg.fullbright ? "on" : "off")), true);
+			}
+		}
+		fullbrightKeyWas = fbDown;
+		boolean edDown = inGame && Keys.isDown(Keys.HUD_EDITOR);
+		if (edDown && !editorKeyWas) client.setScreen(new dev.coreclient.screen.HudEditorScreen(null));
+		editorKeyWas = edDown;
+
+		// Freelook
+		Freelook.tick(client, cfg.freelook && Keys.isDown(Keys.FREELOOK));
 
 		// Fullbright: push brightness past the slider's max; put it back when turned off
 		SimpleOption<Double> gamma = o.getGamma();
@@ -124,10 +130,7 @@ public final class Features {
 		}
 	}
 
+	/** Kept for older callers; zoom no longer changes your FOV setting, so there's nothing to undo. */
 	public static void stopZoom(MinecraftClient client) {
-		if (!zooming) return;
-		client.options.getFov().setValue(savedFov);
-		client.options.smoothCameraEnabled = savedSmooth;
-		zooming = false;
 	}
 }

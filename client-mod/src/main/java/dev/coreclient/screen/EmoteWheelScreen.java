@@ -256,7 +256,7 @@ public class EmoteWheelScreen extends UiScreen {
 			else showToast("Favourites are full (" + Favorites.MAX + ")");
 		}
 
-		boolean keyHeld = GLFW.glfwGetKey(h, GLFW.GLFW_KEY_B) == GLFW.GLFW_PRESS;
+		boolean keyHeld = dev.coreclient.feature.Keys.isDown(dev.coreclient.feature.Keys.EMOTES);
 		if (rightPressed) { close(); return; }
 		if (leftPressed) {
 			if (overArrow(mouseX, mouseY, false)) { setPage(page - 1); return; }
@@ -280,7 +280,7 @@ public class EmoteWheelScreen extends UiScreen {
 		super.init();
 		// if B isn't held when we open (opened from somewhere else), wait for a click instead of a release
 		long h = this.client.getWindow().getHandle();
-		openedWithClick = GLFW.glfwGetKey(h, GLFW.GLFW_KEY_B) != GLFW.GLFW_PRESS;
+		openedWithClick = !dev.coreclient.feature.Keys.isDown(dev.coreclient.feature.Keys.EMOTES);
 		// keys already held when the wheel opens don't count as presses
 		int[] watch = {GLFW.GLFW_KEY_E, GLFW.GLFW_KEY_Q, GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_F};
 		for (int k : watch) keyWas[k] = GLFW.glfwGetKey(h, k) == GLFW.GLFW_PRESS;

@@ -1,0 +1,10 @@
+{
+  "key.category.core-client.main": "Core Client",
+  "key.categories.core-client.main": "Core Client",
+  "key.core-client.menu": "Core menu",
+  "key.core-client.zoom": "Zoom",
+  "key.core-client.freelook": "Freelook",
+  "key.core-client.emotes": "Emote wheel",
+  "key.core-client.fullbright": "Toggle fullbright",
+  "key.core-client.hud_editor": "Edit HUD"
+}

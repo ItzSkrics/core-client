@@ -79,7 +79,8 @@ public abstract class UiScreen extends Screen {
 		if (leftPressed && this.client.currentScreen == this) {
 			for (UiButton b : new ArrayList<>(buttons)) {
 				if (b.isOver(mouseX, mouseY)) {
-					b.click();
+					if (b.overSettings(mouseX, mouseY)) b.openSettings();
+					else b.click();
 					break;
 				}
 			}

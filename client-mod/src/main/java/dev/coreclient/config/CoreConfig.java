@@ -20,6 +20,11 @@ public class CoreConfig {
 	public boolean customMenu = true;
 	public boolean toggleSprint = false;
 	public boolean zoom = true;
+	public float zoomLevel = 4f;           // times closer when you start zooming
+	public boolean zoomScroll = true;      // mouse wheel zooms further in/out
+	public boolean zoomAnimate = true;     // glide in and out
+	public boolean zoomSmoothCamera = true;// cinematic camera while zoomed
+	public boolean zoomToggle = false;     // press once instead of holding
 	public boolean customTitle = true;
 	public boolean panorama = true;       // animated world panorama behind the main menu
 
@@ -27,10 +32,16 @@ public class CoreConfig {
 	public boolean fullbright = false;
 	public double savedGamma = 0.5;        // brightness to go back to when fullbright is turned off
 	public boolean clearWeather = false;   // no rain or thunder (only for you)
-	public int timeLock = 0;               // 0 off, 1 day, 2 sunset, 3 night, 4 sunrise (only for you)
-	public boolean freelook = true;        // hold Left Alt to look around without turning
-	public int crosshair = 0;              // 0 vanilla, 1 cross, 2 dot, 3 circle, 4 plus dot
-	public boolean crosshairAccent = false;
+	public boolean timeLockOn = false;     // time changer (only for you)
+	public int timeOfDay = 6000;           // 0..24000, 6000 = noon
+	public boolean freelook = true;        // look around without turning
+	public boolean freelookToggle = false; // press once instead of holding
+	public boolean crosshairOn = false;    // custom crosshair
+	public int crosshairStyle = 1;         // 1 cross, 2 dot, 3 circle, 4 plus dot
+	public int crosshairColor = 0;         // index into Crosshair.COLORS
+	public int crosshairSize = 4;          // arm length / radius in pixels
+	public int crosshairGap = 2;
+	public boolean crosshairOutline = true;
 	public boolean hideScoreboard = false;
 	public boolean hideEffectIcons = true; // hide vanilla effect icons when the Effects module is on
 

@@ -16,6 +16,11 @@ import dev.coreclient.ui.UiSlider;
 import dev.coreclient.feature.Crosshair;
 import dev.coreclient.feature.Features;
 import dev.coreclient.feature.Grading;
+import dev.coreclient.feature.Keys;
+import net.minecraft.client.gui.screen.option.KeybindsScreen;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.TitleScreen;
@@ -30,7 +35,7 @@ import java.util.function.BooleanSupplier;
  * a short description and a switch, like the menus in Lunar, Dawn and LabyMod.
  */
 public class ClientSettingsScreen extends UiScreen {
-	private enum Category { HUD("HUD"), MODS("Mods"), COLOUR("Colour"), COSMETICS("Cosmetics"), EMOTES("Emotes"), LOOK("Look");
+	private enum Category { HUD("HUD"), MODS("Mods"), COLOUR("Colour"), KEYBINDS("Keybinds"), COSMETICS("Cosmetics"), EMOTES("Emotes"), LOOK("Look");
 		final String title; Category(String t) { title = t; } }
 
 	private static Category category = Category.HUD; // remembered while the game runs
@@ -51,6 +56,17 @@ public class ClientSettingsScreen extends UiScreen {
 	private float categoryTime;
 	private static int page;
 	private int pages = 1;
+	/** A mod's settings page (null = the category grid). */
+	private static String detail;
+	private static final Map<String, String> DETAIL_TITLES = Map.of("zoom", "Zoom", "freelook", "Freelook",
+			"fullbright", "Fullbright", "crosshair", "Custom crosshair", "time", "Time changer", "emotes", "Emote wheel");
+	/** Keybind waiting for a key press, if any. */
+	private KeyBinding listening;
+	private float listenStart;
+	private final boolean[] keyWas = new boolean[GLFW.GLFW_KEY_LAST + 1];
+	private final boolean[] mouseWas = new boolean[8];
+	private static final int[] KEY_CODES = validKeys();
+
 	private long lastPeek;
 	private float peek; // 0..1 while dragging a colour slider: the menu fades so you can see the world
 
@@ -83,7 +99,10 @@ public class ClientSettingsScreen extends UiScreen {
 		int cx = px + sideW + 4, cw = (pw - sideW - 4 - 12 - 6) / 2, ch = compact ? 28 : 32, gap = compact ? 5 : 6;
 		int cy = py + 40;
 		List<UiButton> list = new ArrayList<>();
-		switch (category) {
+		if (detail != null) {
+			detailCards(detail, list, cw, ch);
+			add(UiButton.of(cx, py + 11, 16, 16, "\u2039", this::back));
+		} else switch (category) {
 			case HUD -> {
 				for (HudModule m : Hud.MODULES) {
 					String d = HUD_DESC.getOrDefault(m.id, HUD_DESC_2.getOrDefault(m.id, ""));
@@ -91,22 +110,12 @@ public class ClientSettingsScreen extends UiScreen {
 				}
 			}
 			case MODS -> {
-				list.add(toggle(cw, ch, "Freelook", "Hold Left Alt to look around", () -> cfg.freelook, () -> cfg.freelook = !cfg.freelook));
-				list.add(toggle(cw, ch, "Fullbright", "See clearly in the dark", () -> cfg.fullbright, () -> cfg.fullbright = !cfg.fullbright));
-				list.add(toggle(cw, ch, "Zoom", "Hold C to zoom in", () -> cfg.zoom, () -> cfg.zoom = !cfg.zoom));
+				list.add(toggle(cw, ch, "Zoom", "Key: " + Keys.name(Keys.ZOOM), () -> cfg.zoom, () -> cfg.zoom = !cfg.zoom).settings(() -> open("zoom")));
+				list.add(toggle(cw, ch, "Freelook", "Key: " + Keys.name(Keys.FREELOOK), () -> cfg.freelook, () -> cfg.freelook = !cfg.freelook).settings(() -> open("freelook")));
+				list.add(toggle(cw, ch, "Fullbright", "See clearly in the dark", () -> cfg.fullbright, () -> cfg.fullbright = !cfg.fullbright).settings(() -> open("fullbright")));
+				list.add(toggle(cw, ch, "Custom crosshair", Crosshair.STYLES[Math.max(1, Math.min(4, cfg.crosshairStyle))], () -> cfg.crosshairOn, () -> cfg.crosshairOn = !cfg.crosshairOn).settings(() -> open("crosshair")));
+				list.add(toggle(cw, ch, "Time changer", "Only you see it \u00B7 " + Features.clock(cfg.timeOfDay), () -> cfg.timeLockOn, () -> cfg.timeLockOn = !cfg.timeLockOn).settings(() -> open("time")));
 				list.add(toggle(cw, ch, "Toggle sprint", "Keep sprinting while walking", () -> cfg.toggleSprint, () -> cfg.toggleSprint = !cfg.toggleSprint));
-				list.add(new UiButton(0, 0, cw, ch, () -> "Crosshair", () -> {
-					cfg.crosshair = Math.floorMod(cfg.crosshair + 1, Crosshair.STYLES.length);
-					cfg.save();
-				}).card("Click to change").value(() -> Crosshair.STYLES[Math.floorMod(cfg.crosshair, Crosshair.STYLES.length)]));
-				list.add(new UiButton(0, 0, cw, ch, () -> "Crosshair colour", () -> {
-					cfg.crosshairAccent = !cfg.crosshairAccent;
-					cfg.save();
-				}).card("For custom crosshairs").value(() -> cfg.crosshairAccent ? "Accent" : "White"));
-				list.add(new UiButton(0, 0, cw, ch, () -> "Time changer", () -> {
-					cfg.timeLock = Math.floorMod(cfg.timeLock + 1, Features.TIMES.length);
-					cfg.save();
-				}).card("Only you see it").value(() -> Features.TIMES[Math.floorMod(cfg.timeLock, Features.TIMES.length)]));
 				list.add(toggle(cw, ch, "Clear weather", "No rain, only for you", () -> cfg.clearWeather, () -> cfg.clearWeather = !cfg.clearWeather));
 				list.add(toggle(cw, ch, "Hide scoreboard", "Removes the sidebar", () -> cfg.hideScoreboard, () -> cfg.hideScoreboard = !cfg.hideScoreboard));
 				list.add(toggle(cw, ch, "Hide effect icons", "When the Effects HUD is on", () -> cfg.hideEffectIcons, () -> cfg.hideEffectIcons = !cfg.hideEffectIcons));
@@ -114,6 +123,16 @@ public class ClientSettingsScreen extends UiScreen {
 					cfg.customTitle = !cfg.customTitle;
 					CoreClient.updateTitle();
 				}));
+			}
+			case KEYBINDS -> {
+				list.add(keyCard(cw, ch, "Core menu", Keys.MENU));
+				list.add(keyCard(cw, ch, "Zoom", Keys.ZOOM));
+				list.add(keyCard(cw, ch, "Freelook", Keys.FREELOOK));
+				list.add(keyCard(cw, ch, "Emote wheel", Keys.EMOTES));
+				list.add(keyCard(cw, ch, "Toggle fullbright", Keys.FULLBRIGHT));
+				list.add(keyCard(cw, ch, "Edit HUD", Keys.HUD_EDITOR));
+				list.add(UiButton.of(0, 0, cw, ch, "All controls", () -> client.setScreen(new KeybindsScreen(this, client.options)))
+						.card("Minecraft's own keybinds").value(() -> "\u2192"));
 			}
 			case COLOUR -> {
 				list.add(toggle(cw, ch, "Colour grading", "Sliders below, 0 = normal", () -> cfg.grading, () -> cfg.grading = !cfg.grading));
@@ -143,7 +162,7 @@ public class ClientSettingsScreen extends UiScreen {
 						.value(() -> cfg.cosmeticPalette != null ? "Skin" : "Theme"));
 			}
 			case EMOTES -> {
-				list.add(toggle(cw, ch, "Emote wheel", "Hold B \u00B7 Q/E pages \u00B7 F star", () -> cfg.emotes, () -> cfg.emotes = !cfg.emotes));
+				list.add(toggle(cw, ch, "Emote wheel", "Hold " + Keys.name(Keys.EMOTES) + " \u00B7 Q/E pages \u00B7 F star", () -> cfg.emotes, () -> cfg.emotes = !cfg.emotes).settings(() -> open("emotes")));
 				list.add(toggle(cw, ch, "Front camera", "See yourself while emoting", () -> cfg.emoteCamera, () -> cfg.emoteCamera = !cfg.emoteCamera));
 				list.add(toggle(cw, ch, "Bendy limbs", "Elbows and knees bend in emotes", () -> cfg.emoteBendArms, () -> cfg.emoteBendArms = !cfg.emoteBendArms));
 				list.add(toggle(cw, ch, "Stop when moving", "Walking or clicking ends it", () -> cfg.emoteStopOnMove, () -> cfg.emoteStopOnMove = !cfg.emoteStopOnMove));
@@ -186,6 +205,123 @@ public class ClientSettingsScreen extends UiScreen {
 		}
 	}
 
+	private void detailCards(String id, List<UiButton> list, int cw, int ch) {
+		CoreConfig cfg = CoreClient.CONFIG;
+		switch (id) {
+			case "zoom" -> {
+				list.add(keyCard(cw, ch, "Zoom key", Keys.ZOOM));
+				list.add(cycle(cw, ch, "Mode", "Hold the key, or press once", () -> cfg.zoomToggle ? "Toggle" : "Hold", () -> cfg.zoomToggle = !cfg.zoomToggle));
+				list.add(new UiSlider(cw, ch, "Zoom level", 1.5f, 10f, 0.5f, () -> cfg.zoomLevel, v -> cfg.zoomLevel = v, v -> String.format("%.1fx", v)));
+				list.add(toggle(cw, ch, "Scroll to zoom", "Mouse wheel zooms in and out", () -> cfg.zoomScroll, () -> cfg.zoomScroll = !cfg.zoomScroll));
+				list.add(toggle(cw, ch, "Smooth zoom", "Glide in and out", () -> cfg.zoomAnimate, () -> cfg.zoomAnimate = !cfg.zoomAnimate));
+				list.add(toggle(cw, ch, "Cinematic camera", "Smooth mouse while zoomed", () -> cfg.zoomSmoothCamera, () -> cfg.zoomSmoothCamera = !cfg.zoomSmoothCamera));
+			}
+			case "freelook" -> {
+				list.add(keyCard(cw, ch, "Freelook key", Keys.FREELOOK));
+				list.add(cycle(cw, ch, "Mode", "Hold the key, or press once", () -> cfg.freelookToggle ? "Toggle" : "Hold", () -> cfg.freelookToggle = !cfg.freelookToggle));
+			}
+			case "fullbright" -> list.add(keyCard(cw, ch, "Toggle key", Keys.FULLBRIGHT));
+			case "crosshair" -> {
+				list.add(cycle(cw, ch, "Style", "Click to change", () -> Crosshair.STYLES[Math.max(1, Math.min(4, cfg.crosshairStyle))],
+						() -> cfg.crosshairStyle = cfg.crosshairStyle % 4 + 1));
+				list.add(cycle(cw, ch, "Colour", "Click to change", () -> Crosshair.COLOR_NAMES[Math.floorMod(cfg.crosshairColor, Crosshair.COLOR_NAMES.length)],
+						() -> cfg.crosshairColor = Math.floorMod(cfg.crosshairColor + 1, Crosshair.COLOR_NAMES.length)));
+				list.add(new UiSlider(cw, ch, "Size", 1f, 10f, 1f, () -> (float) cfg.crosshairSize, v -> cfg.crosshairSize = Math.round(v), v -> String.valueOf(Math.round(v))));
+				list.add(new UiSlider(cw, ch, "Gap", 0f, 8f, 1f, () -> (float) cfg.crosshairGap, v -> cfg.crosshairGap = Math.round(v), v -> String.valueOf(Math.round(v))));
+				list.add(toggle(cw, ch, "Outline", "Dark edge so it shows on any block", () -> cfg.crosshairOutline, () -> cfg.crosshairOutline = !cfg.crosshairOutline));
+				list.add(toggle(cw, ch, "Custom crosshair", "Off = vanilla crosshair", () -> cfg.crosshairOn, () -> cfg.crosshairOn = !cfg.crosshairOn));
+			}
+			case "time" -> {
+				list.add(new UiSlider(cw, ch, "Time of day", 0f, 24000f, 250f, () -> (float) cfg.timeOfDay, v -> cfg.timeOfDay = Math.round(v), v -> Features.clock(Math.round(v))));
+				list.add(toggle(cw, ch, "Time changer", "Only you see it", () -> cfg.timeLockOn, () -> cfg.timeLockOn = !cfg.timeLockOn));
+				list.add(cycle(cw, ch, "Sunrise", "Jump to 6:00", () -> "06:00", () -> cfg.timeOfDay = 0));
+				list.add(cycle(cw, ch, "Noon", "Jump to 12:00", () -> "12:00", () -> cfg.timeOfDay = 6000));
+				list.add(cycle(cw, ch, "Sunset", "Jump to 18:30", () -> "18:30", () -> cfg.timeOfDay = 12500));
+				list.add(cycle(cw, ch, "Midnight", "Jump to 00:00", () -> "00:00", () -> cfg.timeOfDay = 18000));
+			}
+			case "emotes" -> list.add(keyCard(cw, ch, "Emote wheel key", Keys.EMOTES));
+			default -> { }
+		}
+	}
+
+	/** A card that shows a value and changes it when clicked. */
+	private UiButton cycle(int w, int h, String title, String desc, java.util.function.Supplier<String> value, Runnable change) {
+		return new UiButton(0, 0, w, h, () -> title, () -> {
+			change.run();
+			CoreClient.CONFIG.save();
+		}).card(desc).value(value);
+	}
+
+	/** A keybind card: click it, then press the new key (Esc cancels, Backspace clears). */
+	private UiButton keyCard(int w, int h, String title, KeyBinding k) {
+		return new UiButton(0, 0, w, h, () -> title, () -> startListening(k))
+				.card(listening == k ? "Esc cancels \u00B7 Backspace clears" : "Click, then press a key")
+				.value(() -> listening == k ? ((int) (time * 3) % 2 == 0 ? "Press a key..." : "") : Keys.name(k));
+	}
+
+	private void startListening(KeyBinding k) {
+		listening = k;
+		listenStart = time;
+		long h = client.getWindow().getHandle();
+		for (int code : KEY_CODES) keyWas[code] = GLFW.glfwGetKey(h, code) == GLFW.GLFW_PRESS;
+		for (int b = 0; b < mouseWas.length; b++) mouseWas[b] = GLFW.glfwGetMouseButton(h, b) == GLFW.GLFW_PRESS;
+		init();
+	}
+
+	private void finishListening(InputUtil.Key key) {
+		if (listening != null && key != null) Keys.set(listening, key);
+		listening = null;
+		init();
+	}
+
+	/** Polls for the next key or extra mouse button while a keybind card is listening. */
+	private void pollListening() {
+		if (listening == null || time - listenStart < 0.12f) return;
+		long h = client.getWindow().getHandle();
+		for (int code : KEY_CODES) {
+			boolean down = GLFW.glfwGetKey(h, code) == GLFW.GLFW_PRESS;
+			boolean fresh = down && !keyWas[code];
+			keyWas[code] = down;
+			if (!fresh || code == GLFW.GLFW_KEY_ESCAPE) continue;
+			if (code == GLFW.GLFW_KEY_BACKSPACE || code == GLFW.GLFW_KEY_DELETE) finishListening(InputUtil.UNKNOWN_KEY);
+			else finishListening(InputUtil.Type.KEYSYM.createFromCode(code));
+			return;
+		}
+		// middle and side mouse buttons can be keybinds too (left/right are for clicking the menu)
+		for (int b = 2; b < mouseWas.length; b++) {
+			boolean down = GLFW.glfwGetMouseButton(h, b) == GLFW.GLFW_PRESS;
+			boolean fresh = down && !mouseWas[b];
+			mouseWas[b] = down;
+			if (fresh) {
+				finishListening(InputUtil.Type.MOUSE.createFromCode(b));
+				return;
+			}
+		}
+	}
+
+	/** Every real GLFW key code (asking GLFW about codes that don't exist logs errors). */
+	private static int[] validKeys() {
+		List<Integer> out = new ArrayList<>();
+		int[][] ranges = {{32, 32}, {39, 39}, {44, 57}, {59, 59}, {61, 61}, {65, 93}, {96, 96}, {161, 162}, {256, 269}, {280, 284}, {290, 314}, {320, 336}, {340, 348}};
+		for (int[] r : ranges) for (int c = r[0]; c <= r[1]; c++) out.add(c);
+		return out.stream().mapToInt(Integer::intValue).toArray();
+	}
+
+	private void open(String id) {
+		detail = id;
+		page = 0;
+		categoryTime = time;
+		init();
+	}
+
+	private void back() {
+		listening = null;
+		detail = null;
+		page = 0;
+		categoryTime = time;
+		init();
+	}
+
 	private void turnPage(int dir) {
 		page = Math.floorMod(page + dir, pages);
 		categoryTime = time;
@@ -206,6 +342,7 @@ public class ClientSettingsScreen extends UiScreen {
 
 	@Override
 	protected void onMouse(int mouseX, int mouseY, boolean leftDown, boolean leftPressed, boolean rightPressed) {
+		pollListening();
 		boolean dragging = false;
 		for (UiSlider s : sliders) {
 			dragging |= s.drag(mouseX, mouseY, leftDown, leftPressed);
@@ -235,8 +372,10 @@ public class ClientSettingsScreen extends UiScreen {
 	}
 
 	private void switchTo(Category c) {
-		if (category == c) return;
+		if (category == c && detail == null) return;
 		category = c;
+		detail = null;
+		listening = null;
 		page = 0;
 		categoryTime = time;
 		init();
@@ -262,6 +401,16 @@ public class ClientSettingsScreen extends UiScreen {
 
 	@Override
 	public void close() {
+		// Esc while picking a key cancels; Esc on a settings page goes back
+		if (listening != null) {
+			listening = null;
+			init();
+			return;
+		}
+		if (detail != null) {
+			back();
+			return;
+		}
 		CoreClient.CONFIG.save();
 		// If the custom menu was just turned off while on the menu, fall back to vanilla
 		if (parent instanceof CoreMenuScreen && !CoreClient.CONFIG.customMenu) {
@@ -287,17 +436,19 @@ public class ClientSettingsScreen extends UiScreen {
 
 		// content header
 		int cx = px + sideW + 4;
-		Ui.text(ctx, category.title, cx, y + 16, Theme.fade(Theme.TEXT, a));
+		String head = detail != null ? DETAIL_TITLES.getOrDefault(detail, "Settings") : category.title;
+		int hx = detail != null ? cx + 22 : cx;
+		Ui.text(ctx, head, hx, y + 16, Theme.fade(Theme.TEXT, a));
 		int on = 0;
 		for (UiButton b : cards) if (b.isToggleOn()) on++;
-		String count = cards.stream().anyMatch(UiButton::isToggle) ? on + " on" : "";
-		Ui.text(ctx, count, cx + Ui.width(category.title) + 8, y + 16, Theme.fade(0xFF5C6475, a));
+		String count = detail != null ? "settings" : cards.stream().anyMatch(UiButton::isToggle) ? on + " on" : "";
+		Ui.text(ctx, count, hx + Ui.width(head) + 8, y + 16, Theme.fade(0xFF5C6475, a));
 		if (pages > 1) {
 			String pg = (page + 1) + "/" + pages;
 			int ax = px + pw - 12 - 64;
 			Ui.centered(ctx, pg, ax + 29, y + 15, Theme.fade(0xFF8A93A6, a));
 		}
-		String hint = "Right Shift";
+		String hint = Keys.name(Keys.MENU);
 		if (pages <= 1) Ui.scaled(ctx, hint, px + pw - 12 - Math.round(Ui.width(hint) * 0.75f), y + 17, 0.75f, Theme.fade(0xFF5C6475, a), false);
 	}
 }

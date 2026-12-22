@@ -12,7 +12,9 @@
     "CameraMixin",
     "ClientWorldMixin",
     "SimpleOptionAccessor",
-    "GameRendererInvoker"
+    "GameRendererInvoker",
+    "ZoomMixin",
+    "MouseScrollMixin"
   ],
   "injectors": {
     "defaultRequire": 1
