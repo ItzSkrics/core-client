@@ -52,7 +52,7 @@ public class ArmorModule extends HudModule {
 		for (ItemStack st : stacks) maxText = Math.max(maxText, Ui.width(label(st)));
 		w = 4 + 16 + 4 + maxText + 5;
 		h = 4 + stacks.size() * 18;
-		Ui.round(ctx, x, y, w, h, Theme.hudBg());
+		HudStyle.panel(ctx, x, y, w, h);
 
 		int iy = y + 3;
 		for (ItemStack st : stacks) {
@@ -68,7 +68,7 @@ public class ArmorModule extends HudModule {
 	}
 
 	private static int color(ItemStack st) {
-		if (!st.isDamageable() || st.getMaxDamage() <= 0) return Theme.TEXT;
+		if (!st.isDamageable() || st.getMaxDamage() <= 0) return HudStyle.text();
 		float f = (st.getMaxDamage() - st.getDamage()) / (float) st.getMaxDamage();
 		if (f > 0.5f) return Theme.mix(0xFFFFD84D, 0xFF4DFFB0, (f - 0.5f) * 2f);
 		return Theme.mix(0xFFFF4D5E, 0xFFFFD84D, f * 2f);

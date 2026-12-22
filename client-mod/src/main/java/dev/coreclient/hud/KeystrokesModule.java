@@ -36,17 +36,14 @@ public class KeystrokesModule extends HudModule {
 		int row4 = row3 + K + GAP;
 		boolean jump = o.jumpKey.isPressed();
 		fade[6] = Ui.approach(fade[6], jump ? 1f : 0f, 18f, dt);
-		Ui.round(ctx, x, row4, w, 12, Theme.mix(Theme.hudBg(), Theme.withAlpha(Theme.accent(), 210), fade[6]));
-		int bar = Theme.mix(Theme.TEXT_DIM, 0xFF0B0D12, fade[6]);
+		int bar = HudStyle.key(ctx, x, row4, w, 12, fade[6]);
 		ctx.fill(x + w / 2 - 12, row4 + 5, x + w / 2 + 12, row4 + 7, bar);
 	}
 
 	private void key(DrawContext ctx, int i, KeyBinding kb, int kx, int ky, int kw, int kh, float dt, String sub) {
 		boolean down = kb.isPressed();
 		fade[i] = Ui.approach(fade[i], down ? 1f : 0f, 18f, dt);
-		int bg = Theme.mix(Theme.hudBg(), Theme.withAlpha(Theme.accent(), 210), fade[i]);
-		int fg = Theme.mix(Theme.TEXT, 0xFF0B0D12, fade[i]);
-		Ui.round(ctx, kx, ky, kw, kh, bg);
+		int fg = HudStyle.key(ctx, kx, ky, kw, kh, fade[i]);
 
 		String name;
 		if (sub != null) {
@@ -56,12 +53,12 @@ public class KeystrokesModule extends HudModule {
 			if (name.length() > 3) name = name.substring(0, 3);
 		}
 		if (sub == null) {
-			ctx.drawText(Ui.font(), name, kx + (kw - Ui.width(name)) / 2, ky + (kh - 8) / 2, fg, false);
+			Ui.text(ctx, name, kx + (kw - Ui.width(name)) / 2, ky + (kh - 8) / 2, fg);
 		} else {
-			ctx.drawText(Ui.font(), name, kx + (kw - Ui.width(name)) / 2, ky + 2, fg, false);
+			Ui.text(ctx, name, kx + (kw - Ui.width(name)) / 2, ky + 2, fg);
 			float s = 0.6f;
 			int sw = Math.round(Ui.width(sub) * s);
-			Ui.scaled(ctx, sub, kx + (kw - sw) / 2, ky + 12, s, Theme.mix(Theme.TEXT_DIM, 0xFF0B0D12, fade[i]), false);
+			Ui.scaled(ctx, sub, kx + (kw - sw) / 2, ky + 12, s, Theme.withAlpha(fg, 0xA0), false);
 		}
 	}
 }

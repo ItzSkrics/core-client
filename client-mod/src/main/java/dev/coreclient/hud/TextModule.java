@@ -1,7 +1,5 @@
 package dev.coreclient.hud;
 
-import dev.coreclient.ui.Theme;
-import dev.coreclient.ui.Ui;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 
@@ -35,10 +33,6 @@ public class TextModule extends HudModule {
 	private static final long REFRESH_NS = 100_000_000L;
 	private long nextRefresh;
 	private String cached = "-";
-	private int cachedW;
-	private int labelWidth() {
-		return label.isEmpty() ? 0 : Ui.width(label) + 4;
-	}
 
 	@Override
 	public void render(DrawContext ctx, MinecraftClient client, float dt, boolean editor) {
@@ -51,19 +45,12 @@ public class TextModule extends HudModule {
 			} catch (Exception e) {
 				v = "-";
 			}
-			if (v == null) v = "-";
-			if (!v.equals(cached)) {
-				cached = v;
-				cachedW = Ui.width(v);
-			}
-			if (cachedW == 0) cachedW = Ui.width(cached);
+			cached = v == null ? "-" : v;
 		}
-		int pad = 5;
-		int lw = labelWidth();
-		w = pad * 2 + lw + cachedW;
-		h = 14;
-		Ui.round(ctx, x, y, w, h, Theme.hudBg());
-		if (lw > 0) Ui.text(ctx, label, x + pad, y + 3, Theme.TEXT_DIM);
-		Ui.text(ctx, cached, x + pad + lw, y + 3, Theme.TEXT);
+		int pad = HudStyle.pad();
+		w = pad * 2 + HudStyle.line(ctx, label, cached, 0, 0, false);
+		h = HudStyle.lineHeight();
+		HudStyle.panel(ctx, x, y, w, h);
+		HudStyle.line(ctx, label, cached, x + pad, y + (h - 8) / 2, true);
 	}
 }

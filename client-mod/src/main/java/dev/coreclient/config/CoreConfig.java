@@ -67,6 +67,11 @@ public class CoreConfig {
 	// Look
 	public int accent = 0;          // index into Theme.ACCENTS
 	public int hudOpacity = 120;    // 0-255 background alpha for HUD pills
+	public int hudStyle = 0;        // HudStyle.Style: Core, Vanilla, Classic, Text only
+	public float hudScale = 1f;
+	public int hudTextColor = 0;    // index into HudStyle.COLOR_NAMES
+	public int hudLabelColor = 6;
+	public int hudLabelFormat = 0;  // index into HudStyle.FORMATS
 	public boolean textShadow = true;
 
 	// HUD modules on/off, and their positions as screen fractions [x, y]

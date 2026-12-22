@@ -33,8 +33,8 @@ public class TargetModule extends HudModule {
 		int pad = 5, barW = 86;
 		w = pad * 2 + Math.max(barW, Ui.width(name) + 8 + Ui.width(hearts));
 		h = 27;
-		Ui.round(ctx, x, y, w, h, Theme.hudBg());
-		Ui.text(ctx, name, x + pad, y + 4, Theme.TEXT);
+		HudStyle.panel(ctx, x, y, w, h);
+		Ui.text(ctx, name, x + pad, y + 4, HudStyle.text());
 		int hc = frac > 0.5f ? 0xFF5BD47A : frac > 0.25f ? 0xFFF2C14E : 0xFFFF6B6B;
 		Ui.text(ctx, hearts, x + w - pad - Ui.width(hearts), y + 4, hc);
 		int bw = w - pad * 2, by = y + 17;

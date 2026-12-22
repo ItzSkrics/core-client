@@ -47,7 +47,7 @@ public class EffectsModule extends HudModule {
 		for (String[] r : rows) wMax = Math.max(wMax, Ui.width(r[0]) + 8 + Ui.width(r[1]));
 		w = pad * 2 + icon + wMax;
 		h = pad + rows.size() * rowH + 1;
-		Ui.round(ctx, x, y, w, h, Theme.hudBg());
+		HudStyle.panel(ctx, x, y, w, h);
 		long ms = System.currentTimeMillis();
 		for (int i = 0; i < rows.size(); i++) {
 			int ry = y + pad - 1 + i * rowH;
@@ -56,8 +56,8 @@ public class EffectsModule extends HudModule {
 				ctx.drawGuiTexture(RenderPipelines.GUI_TEXTURED, InGameHud.getEffectTexture(e.getEffectType()), x + pad, ry, 9, 9);
 			}
 			boolean ending = i < list.size() && !list.get(i).isInfinite() && list.get(i).getDuration() < 200;
-			int timeCol = ending && (ms / 400) % 2 == 0 ? 0xFFFF6B6B : Theme.TEXT_DIM;
-			Ui.text(ctx, rows.get(i)[0], x + pad + icon, ry + 1, Theme.TEXT);
+			int timeCol = ending && (ms / 400) % 2 == 0 ? 0xFFFF6B6B : HudStyle.label();
+			Ui.text(ctx, rows.get(i)[0], x + pad + icon, ry + 1, HudStyle.text());
 			String tm = rows.get(i)[1];
 			Ui.text(ctx, tm, x + w - pad - Ui.width(tm), ry + 1, timeCol);
 		}

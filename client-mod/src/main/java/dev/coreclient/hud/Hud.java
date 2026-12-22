@@ -104,7 +104,17 @@ public final class Hud {
 			if (!editor && !m.enabled()) continue;
 			if (!m.visible(client, editor)) continue;
 			m.layout(sw, sh);
+			// scale each element around its own top-left corner; bounds are kept scaled for the editor
+			float sc = Math.max(0.5f, Math.min(2f, dev.coreclient.CoreClient.CONFIG.hudScale));
+			int ox = m.x, oy = m.y;
+			ctx.getMatrices().pushMatrix();
+			ctx.getMatrices().translate(ox, oy);
+			ctx.getMatrices().scale(sc, sc);
+			ctx.getMatrices().translate(-ox, -oy);
 			m.render(ctx, client, dt, editor);
+			ctx.getMatrices().popMatrix();
+			m.w = Math.round(m.w * sc);
+			m.h = Math.round(m.h * sc);
 			if (editor && !m.enabled()) {
 				ctx.fill(m.x, m.y, m.x + m.w, m.y + m.h, 0xB0080A0F);
 			}

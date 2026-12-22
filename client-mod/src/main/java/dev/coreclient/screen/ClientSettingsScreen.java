@@ -6,6 +6,7 @@ import dev.coreclient.cosmetic.Cosmetic;
 import dev.coreclient.cosmetic.Cosmetics;
 import dev.coreclient.hud.Hud;
 import dev.coreclient.hud.HudModule;
+import dev.coreclient.hud.HudStyle;
 import dev.coreclient.ui.Anim;
 import dev.coreclient.ui.Logo;
 import dev.coreclient.ui.Theme;
@@ -59,7 +60,8 @@ public class ClientSettingsScreen extends UiScreen {
 	/** A mod's settings page (null = the category grid). */
 	private static String detail;
 	private static final Map<String, String> DETAIL_TITLES = Map.of("zoom", "Zoom", "freelook", "Freelook",
-			"fullbright", "Fullbright", "crosshair", "Custom crosshair", "time", "Time changer", "emotes", "Emote wheel");
+			"fullbright", "Fullbright", "crosshair", "Custom crosshair", "time", "Time changer", "emotes", "Emote wheel",
+			"hud", "HUD style");
 	/** Keybind waiting for a key press, if any. */
 	private KeyBinding listening;
 	private float listenStart;
@@ -104,6 +106,10 @@ public class ClientSettingsScreen extends UiScreen {
 			add(UiButton.of(cx, py + 11, 16, 16, "\u2039", this::back));
 		} else switch (category) {
 			case HUD -> {
+				list.add(new UiButton(0, 0, cw, ch, () -> "HUD style", () -> open("hud"))
+						.card("Look, colours, size").value(() -> HudStyle.style().title));
+				list.add(UiButton.of(0, 0, cw, ch, "Edit layout", () -> client.setScreen(new HudEditorScreen(this)))
+						.card("Drag elements around").value(() -> "\u2192"));
 				for (HudModule m : Hud.MODULES) {
 					String d = HUD_DESC.getOrDefault(m.id, HUD_DESC_2.getOrDefault(m.id, ""));
 					list.add(UiButton.of(0, 0, cw, ch, m.name, () -> cfg.toggle(m.id)).toggle(m::enabled).card(d));
@@ -170,18 +176,10 @@ public class ClientSettingsScreen extends UiScreen {
 			case LOOK -> {
 				list.add(toggle(cw, ch, "Core main menu", "Replaces the title screen", () -> cfg.customMenu, () -> cfg.customMenu = !cfg.customMenu));
 				list.add(toggle(cw, ch, "Menu panorama", "Moving world behind the menu", () -> cfg.panorama, () -> cfg.panorama = !cfg.panorama));
-				list.add(toggle(cw, ch, "Text shadow", "Shadow under HUD text", () -> cfg.textShadow, () -> cfg.textShadow = !cfg.textShadow));
 				list.add(new UiButton(0, 0, cw, ch, () -> "Accent", () -> {
 					cfg.accent = Math.floorMod(cfg.accent + 1, Theme.ACCENTS.length);
 					cfg.save();
 				}).card("Click to change").value(Theme::accentName));
-				list.add(new UiButton(0, 0, cw, ch, () -> "HUD background", () -> {
-					int[] steps = {0, 60, 120, 180, 230};
-					int next = steps[0];
-					for (int s : steps) if (s > cfg.hudOpacity) { next = s; break; }
-					cfg.hudOpacity = next;
-					cfg.save();
-				}).card("Opacity behind HUD").value(() -> Math.round(cfg.hudOpacity / 2.55f) + "%"));
 			}
 		}
 
@@ -240,6 +238,20 @@ public class ClientSettingsScreen extends UiScreen {
 				list.add(cycle(cw, ch, "Midnight", "Jump to 00:00", () -> "00:00", () -> cfg.timeOfDay = 18000));
 			}
 			case "emotes" -> list.add(keyCard(cw, ch, "Emote wheel key", Keys.EMOTES));
+			case "hud" -> {
+				list.add(cycle(cw, ch, "Style", "Vanilla uses the hotbar slot", () -> HudStyle.style().title,
+						() -> cfg.hudStyle = Math.floorMod(cfg.hudStyle + 1, HudStyle.Style.values().length)));
+				list.add(new UiSlider(cw, ch, "Size", 0.5f, 2f, 0.05f, () -> cfg.hudScale, v -> cfg.hudScale = v, v -> String.format("%.2fx", v)));
+				list.add(cycle(cw, ch, "Value colour", "The numbers", () -> HudStyle.COLOR_NAMES[Math.floorMod(cfg.hudTextColor, HudStyle.COLOR_NAMES.length)],
+						() -> cfg.hudTextColor = Math.floorMod(cfg.hudTextColor + 1, HudStyle.COLOR_NAMES.length)));
+				list.add(cycle(cw, ch, "Label colour", "FPS, CPS, PING...", () -> HudStyle.COLOR_NAMES[Math.floorMod(cfg.hudLabelColor, HudStyle.COLOR_NAMES.length)],
+						() -> cfg.hudLabelColor = Math.floorMod(cfg.hudLabelColor + 1, HudStyle.COLOR_NAMES.length)));
+				list.add(cycle(cw, ch, "Label format", "How labels are written", () -> HudStyle.FORMATS[Math.floorMod(cfg.hudLabelFormat, HudStyle.FORMATS.length)],
+						() -> cfg.hudLabelFormat = Math.floorMod(cfg.hudLabelFormat + 1, HudStyle.FORMATS.length)));
+				list.add(new UiSlider(cw, ch, "Background", 0f, 255f, 5f, () -> (float) cfg.hudOpacity, v -> cfg.hudOpacity = Math.round(v),
+						v -> Math.round(v / 2.55f) + "%"));
+				list.add(toggle(cw, ch, "Text shadow", "Shadow under HUD text", () -> cfg.textShadow, () -> cfg.textShadow = !cfg.textShadow));
+			}
 			default -> { }
 		}
 	}
@@ -356,7 +368,7 @@ public class ClientSettingsScreen extends UiScreen {
 
 	@Override
 	public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
-		if (category == Category.COLOUR && this.client != null && this.client.world != null) {
+		if ((category == Category.COLOUR || "hud".equals(detail)) && this.client != null && this.client.world != null) {
 			// light dim so you can judge the colours
 			ctx.fill(0, 0, this.width, this.height, Theme.withAlpha(0x080A0F, Math.round(0x40 * (1f - peek))));
 			return;
@@ -397,6 +409,30 @@ public class ClientSettingsScreen extends UiScreen {
 				b.slideY = (1f - p) * 6f;
 			}
 		}
+	}
+
+	/** A live sample of the HUD in the chosen style, under the HUD style settings. */
+	private void drawHudPreview(DrawContext ctx, int x, int y, float a) {
+		if (a < 0.9f) return;
+		Ui.scaled(ctx, "Preview", x, y - 10, 0.75f, 0xFF5C6475, false);
+		float sc = Math.max(0.5f, Math.min(1.25f, CoreClient.CONFIG.hudScale));
+		ctx.getMatrices().pushMatrix();
+		ctx.getMatrices().translate(x, y);
+		ctx.getMatrices().scale(sc, sc);
+		int px0 = 0;
+		String[][] samples = {{"FPS", "240"}, {"CPS", "9 | 3"}, {"REACH", "3.04"}};
+		int pad = HudStyle.pad(), lh = HudStyle.lineHeight();
+		for (String[] smp : samples) {
+			int w = pad * 2 + HudStyle.line(ctx, smp[0], smp[1], 0, 0, false);
+			HudStyle.panel(ctx, px0, 0, w, lh);
+			HudStyle.line(ctx, smp[0], smp[1], px0 + pad, (lh - 8) / 2, true);
+			px0 += w + 4;
+		}
+		// a key that presses itself so you can see the pressed look
+		float pressed = (float) (0.5 + 0.5 * Math.sin(time * 4));
+		int fg = HudStyle.key(ctx, px0, 0, 20, 20, pressed);
+		Ui.text(ctx, "W", px0 + 7, 6, fg);
+		ctx.getMatrices().popMatrix();
 	}
 
 	@Override
@@ -448,6 +484,7 @@ public class ClientSettingsScreen extends UiScreen {
 			int ax = px + pw - 12 - 64;
 			Ui.centered(ctx, pg, ax + 29, y + 15, Theme.fade(0xFF8A93A6, a));
 		}
+		if ("hud".equals(detail)) drawHudPreview(ctx, cx, y + ph - 34, a);
 		String hint = Keys.name(Keys.MENU);
 		if (pages <= 1) Ui.scaled(ctx, hint, px + pw - 12 - Math.round(Ui.width(hint) * 0.75f), y + 17, 0.75f, Theme.fade(0xFF5C6475, a), false);
 	}
