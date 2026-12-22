@@ -30,11 +30,18 @@ public enum Cosmetic {
 	public final Slot slot;
 	public final String title;
 	public final String desc;
+	/** For 3D-model cosmetics (made with Meshy): the model id in assets/core-client/models. */
+	public final String mesh;
 
 	Cosmetic(Slot slot, String title, String desc) {
+		this(slot, title, desc, null);
+	}
+
+	Cosmetic(Slot slot, String title, String desc, String mesh) {
 		this.slot = slot;
 		this.title = title;
 		this.desc = desc;
+		this.mesh = mesh;
 	}
 
 	public static List<Cosmetic> inSlot(Slot slot) {

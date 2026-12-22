@@ -51,7 +51,8 @@ public class CosmeticsFeature extends FeatureRenderer<PlayerEntityRenderState, P
 			matrices.push();
 			model.head.applyTransform(matrices);
 			matrices.scale(1 / 16f, 1 / 16f, 1 / 16f);
-			switch (head) {
+			if (head.mesh != null) drawMesh(matrices, queue, light, head.mesh);
+			else switch (head) {
 				case HALO -> halo(matrices, queue, t);
 				case CROWN -> draw(matrices, queue, light, false, Pieces::crown);
 				case HORNS -> draw(matrices, queue, light, false, Pieces::horns);
@@ -66,7 +67,8 @@ public class CosmeticsFeature extends FeatureRenderer<PlayerEntityRenderState, P
 			matrices.push();
 			model.body.applyTransform(matrices);
 			matrices.scale(1 / 16f, 1 / 16f, 1 / 16f);
-			switch (back) {
+			if (back.mesh != null) drawMesh(matrices, queue, light, back.mesh);
+			else switch (back) {
 				case WINGS -> wings(matrices, queue, light, t, state.limbSwingAmplitude);
 				case CAPE -> cape(matrices, queue, light, t, state.limbSwingAmplitude, state.sneaking);
 				case BACKPACK -> draw(matrices, queue, light, false, Pieces::backpack);
@@ -76,6 +78,12 @@ public class CosmeticsFeature extends FeatureRenderer<PlayerEntityRenderState, P
 		}
 
 		if (aura == Cosmetic.ORBIT) orbit(matrices, queue, t);
+	}
+
+	private static void drawMesh(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, String id) {
+		MeshModel model = MeshModel.get(id);
+		if (model == null) return;
+		queue.submitCustom(matrices, model.layer, (entry, consumer) -> model.emit(entry, consumer, light));
 	}
 
 	/** Submit one batch of geometry with the current matrix. */
