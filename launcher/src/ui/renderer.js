@@ -130,7 +130,36 @@ function buildSettings(totalGb) {
   $('auto-update-mods').checked = settings.autoUpdateMods !== false;
   $('auto-update-mods').onchange = (e) => save({ autoUpdateMods: e.target.checked });
   buildSwatches();
+  $('skin-colors').checked = settings.skinColors !== false;
+  $('skin-colors').onchange = (e) => save({ skinColors: e.target.checked });
+  showPalette(settings.skinPalette);
 }
+
+// ---------- skin colours ----------
+function showPalette(p) {
+  const box = $('palette');
+  box.innerHTML = '';
+  if (!p || !p.length) {
+    box.append(Object.assign(document.createElement('span'), { className: 'empty-pal', textContent: 'Sign in to read your skin' }));
+    return;
+  }
+  ['Main', 'Second', 'Accent', 'Dark'].forEach((label, i) => {
+    const sw = document.createElement('span');
+    sw.style.background = `#${(p[i] >>> 0).toString(16).padStart(6, '0')}`;
+    sw.dataset.label = label;
+    sw.title = label;
+    box.append(sw);
+  });
+}
+$('btn-palette').onclick = async () => {
+  const b = $('btn-palette');
+  b.disabled = true; b.textContent = 'Reading…';
+  const p = await api.refreshPalette();
+  b.disabled = false; b.textContent = 'Refresh';
+  if (p) { settings.skinPalette = p; showPalette(p); toast('Cosmetic colours updated from your skin'); }
+  else toast("Couldn't read your skin", true);
+};
+api.on('palette', (p) => { settings.skinPalette = p; showPalette(p); });
 
 // ---------- themes ----------
 function applyTheme(t) {

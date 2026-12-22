@@ -84,8 +84,8 @@
         </div>
         <div class="card new">
           <p class="card-title">New</p>
-          <p class="new-title">Emotes</p>
-          <p class="muted">Wave, clap, dab, dance and more. Hold <kbd>B</kbd> in game.</p>
+          <p class="new-title">Cosmetics</p>
+          <p class="muted">Halo, wings, cape, crown and more, coloured from your skin. Pick them in <kbd>R Shift</kbd> → Cosmetics.</p>
         </div>
       </aside>
     </section>
@@ -151,6 +151,15 @@
       <div class="field row">
         <span>Use theme color in game</span>
         <label class="switch"><input type="checkbox" id="sync-theme" aria-label="Use theme color in game" /><span></span></label>
+      </div>
+
+      <div class="field">
+        <p class="field-title">Cosmetic colours <span class="muted small">from your skin</span></p>
+        <div class="palette-row">
+          <div class="palette" id="palette" aria-label="Colours taken from your skin"></div>
+          <button class="btn" id="btn-palette">Refresh</button>
+          <label class="switch"><input type="checkbox" id="skin-colors" aria-label="Match cosmetics to my skin" /><span></span></label>
+        </div>
       </div>
 
       <div class="field">

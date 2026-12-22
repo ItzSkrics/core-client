@@ -417,3 +417,11 @@ kbd {
 .settings-body .field:first-child { border-top: 0; padding-top: 4px; }
 
 @media (max-width: 960px) { .side-cards { display: none; } #page-home { padding: 0 48px 36px; } }
+
+/* skin palette */
+.palette-row { display: flex; align-items: center; gap: 10px; }
+.palette { display: flex; gap: 6px; flex: 1; }
+.palette span { width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); position: relative; }
+.palette span::after { content: attr(data-label); position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%); font-size: 9.5px; color: var(--dim); white-space: nowrap; }
+.palette-row { padding-bottom: 14px; }
+.palette .empty-pal { width: auto; height: auto; border: 0; font-size: 12px; color: var(--dim); }

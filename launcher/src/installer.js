@@ -23,6 +23,8 @@ const MODS = [
   { slug: 'modernfix', name: 'ModernFix', note: 'Faster startup, less memory' },
   { slug: 'moreculling', name: 'More Culling', note: 'Skips hidden block faces' },
   { slug: 'dynamic-fps', name: 'Dynamic FPS', note: 'Saves power when the game is in the background' },
+  { slug: 'scalablelux', name: 'ScalableLux', note: 'Faster lighting updates' },
+  { slug: 'badoptimizations', name: 'BadOptimizations', note: 'Many small CPU savings' },
   { slug: 'iris', name: 'Iris Shaders', note: 'Shader support (off by default)', defaultOff: true },
 ];
 

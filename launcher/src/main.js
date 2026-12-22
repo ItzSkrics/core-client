@@ -14,6 +14,7 @@ const updater = lazy('electron-updater');
 const UPDATE = require('./update-config.json');
 const THEMES = require('./themes.json');
 const { Modrinth } = require('./modrinth');
+const { skinPalette } = require('./skin');
 
 const ROOT = path.join(app.getPath('appData'), '.coreclient');
 const SETTINGS_FILE = path.join(ROOT, 'launcher-settings.json');
@@ -32,6 +33,8 @@ const DEFAULTS = {
   theme: 'cyan',
   syncTheme: true,       // use the launcher theme as the in-game accent too
   autoUpdateMods: true,  // update Modrinth mods when pressing Play
+  skinColors: true,      // colour cosmetics from your skin
+  skinPalette: null,     // last colours read from the skin
 };
 const themeOf = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
@@ -75,6 +78,7 @@ async function finishLogin(xbox) {
   if (!mc.profile) throw new Error('This Microsoft account does not own Minecraft: Java Edition.');
   saveRefreshToken(xbox.save());
   account = { name: mc.profile.name, uuid: mc.profile.id, mclc: mc.mclc() };
+  refreshSkinPalette();
   return publicAccount();
 }
 function publicAccount() {
@@ -205,6 +209,21 @@ ipcMain.handle('save-settings', async (_e, s) => {
   return merged;
 });
 
+// ---------- skin colours for cosmetics ----------
+async function refreshSkinPalette() {
+  if (!account) return null;
+  try {
+    const palette = await skinPalette(account.uuid);
+    saveSettings({ ...loadSettings(), skinPalette: palette });
+    send('palette', palette);
+    return palette;
+  } catch (err) {
+    log(`Skin colours: ${err.message}`);
+    return loadSettings().skinPalette;
+  }
+}
+ipcMain.handle('refresh-palette', () => refreshSkinPalette());
+
 // theme is read synchronously by the preload so the splash starts in the right color
 ipcMain.on('get-theme', (e) => { e.returnValue = themeOf(loadSettings().theme); });
 
@@ -235,11 +254,12 @@ ipcMain.handle('open-mods-folder', async () => {
 
 /** Writes the launcher theme into the client mod's config so the game uses the same accent. */
 function syncThemeToGame(settings) {
-  if (settings.syncTheme === false) return;
   const file = path.join(ROOT, 'config', 'core-client.json');
   let cfg = {};
   try { cfg = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* first launch */ }
-  cfg.accent = themeOf(settings.theme).game;
+  if (settings.syncTheme !== false) cfg.accent = themeOf(settings.theme).game;
+  if (settings.skinColors !== false && settings.skinPalette) cfg.cosmeticPalette = settings.skinPalette;
+  else delete cfg.cosmeticPalette;
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
 }
@@ -278,8 +298,9 @@ ipcMain.handle('launch', async () => {
           .catch((err) => log(`Mod updates skipped: ${err.message}`))
         : null,
       installer.ensureOptions(ROOT),
+      settings.skinColors !== false ? refreshSkinPalette() : null,
     ]);
-    syncThemeToGame(settings);
+    syncThemeToGame(loadSettings());
 
     const ram = Math.max(1, Math.min(TOTAL_GB - 1 || 1, settings.ramGb));
     const opts = {

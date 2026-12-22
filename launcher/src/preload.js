@@ -19,9 +19,10 @@ contextBridge.exposeInMainWorld('coreApi', {
   openFolder: () => ipcRenderer.invoke('open-folder'),
   installUpdate: () => ipcRenderer.invoke('install-update'),
   checkUpdate: () => ipcRenderer.invoke('check-update'),
+  refreshPalette: () => ipcRenderer.invoke('refresh-palette'),
   window: (action) => ipcRenderer.send('window', action),
   on: (channel, fn) => {
-    if (['log', 'progress', 'state', 'update'].includes(channel)) {
+    if (['log', 'progress', 'state', 'update', 'palette'].includes(channel)) {
       ipcRenderer.on(channel, (_e, payload) => fn(payload));
     }
   },
