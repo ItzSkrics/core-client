@@ -34,13 +34,10 @@ public class CoreConfig {
 	public boolean hideScoreboard = false;
 	public boolean hideEffectIcons = true; // hide vanilla effect icons when the Effects module is on
 
-	// Colour grading
+	// Colour grading: plain sliders, 0 = no change. -1..1 (or 0..1 for sharpness and vignette).
 	public boolean grading = true;
-	public String gradeLook = "VIVID";
-	public boolean gradeEdited = false;
-	public float gradeStrength = 0.75f;
-	public float gradeExposure = 0.05f, gradeContrast = 1.12f, gradeSaturation = 1.25f;
-	public float gradeTemperature = 0.05f, gradeTint = 0f, gradeVignette = 0.15f, gradeSharpen = 0.25f;
+	public float colBrightness = 0f, colContrast = 0f, colSaturation = 0f, colVibrance = 0f;
+	public float colTemperature = 0f, colTint = 0f, colSharpness = 0f, colVignette = 0f;
 
 	// Cosmetics: one per slot ("" = none). Colours come from your skin (written by the launcher).
 	public String cosHead = "";

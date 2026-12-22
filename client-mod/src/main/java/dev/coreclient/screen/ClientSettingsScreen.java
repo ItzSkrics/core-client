@@ -48,7 +48,6 @@ public class ClientSettingsScreen extends UiScreen {
 	private int px, py, pw, ph, sideW;
 	private final List<UiButton> cards = new ArrayList<>();
 	private final List<UiSlider> sliders = new ArrayList<>();
-	private UiButton lookCard;
 	private float categoryTime;
 	private static int page;
 	private int pages = 1;
@@ -80,7 +79,6 @@ public class ClientSettingsScreen extends UiScreen {
 		// cards
 		cards.clear();
 		sliders.clear();
-		lookCard = null;
 		boolean compact = category == Category.COLOUR;
 		int cx = px + sideW + 4, cw = (pw - sideW - 4 - 12 - 6) / 2, ch = compact ? 28 : 32, gap = compact ? 5 : 6;
 		int cy = py + 40;
@@ -118,22 +116,16 @@ public class ClientSettingsScreen extends UiScreen {
 				}));
 			}
 			case COLOUR -> {
-				list.add(toggle(cw, ch, "Colour grading", "Film-style looks", () -> cfg.grading, () -> cfg.grading = !cfg.grading));
-				lookCard = new UiButton(0, 0, cw, ch, () -> "Look", () -> Grading.cycleLook(1))
-						.card("Click: next \u00B7 right-click: back").value(Grading::lookTitle);
-				list.add(lookCard);
-				list.add(slider(cw, ch, "Strength", 0f, 1f, 0.05f, () -> cfg.gradeStrength, v -> cfg.gradeStrength = v, false, ClientSettingsScreen::pct));
-				list.add(slider(cw, ch, "Brightness", -1f, 1f, 0.05f, () -> cfg.gradeExposure, v -> cfg.gradeExposure = v, true, ClientSettingsScreen::signed));
-				list.add(slider(cw, ch, "Contrast", 0.5f, 1.5f, 0.02f, () -> cfg.gradeContrast, v -> cfg.gradeContrast = v, true, ClientSettingsScreen::pct));
-				list.add(slider(cw, ch, "Saturation", 0f, 2f, 0.05f, () -> cfg.gradeSaturation, v -> cfg.gradeSaturation = v, true, ClientSettingsScreen::pct));
-				list.add(slider(cw, ch, "Temperature", -1f, 1f, 0.05f, () -> cfg.gradeTemperature, v -> cfg.gradeTemperature = v, true,
-						v -> Math.abs(v) < 0.025f ? "Neutral" : (v > 0 ? "Warm " : "Cool ") + Math.round(Math.abs(v) * 100)));
-				list.add(slider(cw, ch, "Tint", -1f, 1f, 0.05f, () -> cfg.gradeTint, v -> cfg.gradeTint = v, true,
-						v -> Math.abs(v) < 0.025f ? "Neutral" : (v > 0 ? "Pink " : "Green ") + Math.round(Math.abs(v) * 100)));
-				list.add(slider(cw, ch, "Vignette", 0f, 1f, 0.05f, () -> cfg.gradeVignette, v -> cfg.gradeVignette = v, true, ClientSettingsScreen::pct));
-				list.add(slider(cw, ch, "Clarity", 0f, 1f, 0.05f, () -> cfg.gradeSharpen, v -> cfg.gradeSharpen = v, true, ClientSettingsScreen::pct));
-				list.add(UiButton.of(0, 0, cw, ch, "Reset look", () -> Grading.applyLook(Grading.Look.of(cfg.gradeLook)))
-						.card("Undo your slider changes").value(() -> "\u21BA"));
+				list.add(toggle(cw, ch, "Colour grading", "Sliders below, 0 = normal", () -> cfg.grading, () -> cfg.grading = !cfg.grading));
+				list.add(UiButton.of(0, 0, cw, ch, "Reset all", Grading::reset).card("Put every slider back to 0").value(() -> "\u21BA"));
+				list.add(slider(cw, ch, "Brightness", -1f, 1f, () -> cfg.colBrightness, v -> cfg.colBrightness = v));
+				list.add(slider(cw, ch, "Contrast", -1f, 1f, () -> cfg.colContrast, v -> cfg.colContrast = v));
+				list.add(slider(cw, ch, "Saturation", -1f, 1f, () -> cfg.colSaturation, v -> cfg.colSaturation = v));
+				list.add(slider(cw, ch, "Vibrance", -1f, 1f, () -> cfg.colVibrance, v -> cfg.colVibrance = v));
+				list.add(slider(cw, ch, "Temperature", -1f, 1f, () -> cfg.colTemperature, v -> cfg.colTemperature = v));
+				list.add(slider(cw, ch, "Tint", -1f, 1f, () -> cfg.colTint, v -> cfg.colTint = v));
+				list.add(slider(cw, ch, "Sharpness", 0f, 1f, () -> cfg.colSharpness, v -> cfg.colSharpness = v));
+				list.add(slider(cw, ch, "Vignette", 0f, 1f, () -> cfg.colVignette, v -> cfg.colVignette = v));
 			}
 			case COSMETICS -> {
 				list.add(UiButton.of(0, 0, cw, ch, "Open wardrobe", () -> client.setScreen(new WardrobeScreen(this)))
@@ -200,33 +192,29 @@ public class ClientSettingsScreen extends UiScreen {
 		init();
 	}
 
-	private UiSlider slider(int w, int h, String title, float min, float max, float step, java.util.function.Supplier<Float> get,
-							java.util.function.Consumer<Float> set, boolean editsLook, java.util.function.Function<Float, String> fmt) {
-		return new UiSlider(w, h, title, min, max, step, get, v -> {
+	/** A colour slider shown as -100..100 (or 0..100), with 0 meaning no change. */
+	private UiSlider slider(int w, int h, String title, float min, float max, java.util.function.Supplier<Float> get,
+							java.util.function.Consumer<Float> set) {
+		return new UiSlider(w, h, title, min, max, 0.01f, get, v -> {
 			set.accept(v);
-			if (editsLook) CoreClient.CONFIG.gradeEdited = true;
 			Grading.markDirty();
-		}, fmt);
-	}
-
-	private static String pct(float v) {
-		return Math.round(v * 100) + "%";
-	}
-
-	private static String signed(float v) {
-		int n = Math.round(v * 100);
-		return (n > 0 ? "+" : "") + n;
+		}, v -> {
+			int n = Math.round(v * 100);
+			return (n > 0 && min < 0 ? "+" : "") + n;
+		});
 	}
 
 	@Override
 	protected void onMouse(int mouseX, int mouseY, boolean leftDown, boolean leftPressed, boolean rightPressed) {
 		boolean dragging = false;
-		for (UiSlider s : sliders) dragging |= s.drag(mouseX, mouseY, leftDown, leftPressed);
+		for (UiSlider s : sliders) {
+			dragging |= s.drag(mouseX, mouseY, leftDown, leftPressed);
+			if (rightPressed) s.resetIfOver(mouseX, mouseY);
+		}
 		long now = System.nanoTime();
 		float dt = lastPeek == 0 ? 0f : Math.min(0.1f, (now - lastPeek) / 1e9f);
 		lastPeek = now;
 		peek = Ui.approach(peek, dragging ? 1f : 0f, 10f, dt);
-		if (rightPressed && lookCard != null && lookCard.isOver(mouseX, mouseY)) Grading.cycleLook(-1);
 	}
 
 	@Override

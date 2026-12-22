@@ -44,6 +44,11 @@ public class UiSlider extends UiButton {
 		return dragging;
 	}
 
+	/** Right-click: back to 0 (or the nearest end if 0 isn't in range). */
+	public void resetIfOver(int mx, int my) {
+		if (alpha > 0.5f && isOver(mx, my)) set.accept(Math.max(min, Math.min(max, 0f)));
+	}
+
 	public boolean isDragging() {
 		return dragging;
 	}
@@ -71,7 +76,15 @@ public class UiSlider extends UiButton {
 		int tx = barX(), tw = barW(), ty = by + h - 9;
 		Ui.round(ctx, tx, ty, tw, 3, Theme.fade(0xFF2A303C, alpha));
 		int fw = Math.round(tw * shown);
-		if (fw > 0) Ui.round(ctx, tx, ty, fw, 3, Theme.fade(accent, alpha));
+		if (min < 0f && max > 0f) {
+			// centred slider: fill from 0 out to the value, with a mark at 0
+			int zx = Math.round(tw * (-min / (max - min)));
+			Ui.round(ctx, tx + zx, ty - 2, 1, 7, Theme.fade(0xFF5C6475, alpha));
+			int a = Math.min(zx, fw), b = Math.max(zx, fw);
+			if (b > a) Ui.round(ctx, tx + a, ty, b - a, 3, Theme.fade(accent, alpha));
+		} else if (fw > 0) {
+			Ui.round(ctx, tx, ty, fw, 3, Theme.fade(accent, alpha));
+		}
 		int kx = tx + fw - 3;
 		int ks = dragging ? 7 : Math.round(5 + 2 * hoverAnim);
 		Ui.round(ctx, kx + (7 - ks) / 2, ty + 1 - ks / 2, ks, ks, Theme.fade(0xFFE8EEF7, alpha));
