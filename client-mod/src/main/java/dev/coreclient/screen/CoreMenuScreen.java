@@ -56,6 +56,21 @@ public class CoreMenuScreen extends UiScreen {
 		add(UiButton.of(cx, y, BW, BH, "Quit", () -> client.scheduleStop()));
 	}
 
+	/** Vanilla's rotating world panorama, dimmed and tinted so the menu stays readable. */
+	@Override
+	public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+		if (!CoreClient.CONFIG.panorama) {
+			super.renderBackground(ctx, mouseX, mouseY, delta);
+			return;
+		}
+		this.renderPanoramaBackground(ctx, delta);
+		ctx.fillGradient(0, 0, this.width, this.height, 0xB80B0D12, 0xE60B0D12);
+		// soft vignette towards the edges
+		int edge = Math.max(24, this.width / 8);
+		ctx.fillGradient(0, this.height - edge, this.width, this.height, 0x000B0D12, 0xC00B0D12);
+		ctx.fillGradient(0, 0, this.width, edge, 0xA00B0D12, 0x000B0D12);
+	}
+
 	@Override
 	public boolean shouldCloseOnEsc() {
 		return false;

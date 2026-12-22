@@ -6,88 +6,140 @@ import dev.coreclient.hud.Hud;
 import dev.coreclient.hud.HudModule;
 import dev.coreclient.ui.Anim;
 import dev.coreclient.ui.Logo;
-import dev.coreclient.ui.UiButton;
-import dev.coreclient.ui.UiScreen;
 import dev.coreclient.ui.Theme;
 import dev.coreclient.ui.Ui;
+import dev.coreclient.ui.UiButton;
+import dev.coreclient.ui.UiScreen;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.TitleScreen;
 
-/** Core settings: HUD modules on the left, client options on the right. */
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+
+/**
+ * The Core mod menu (Right Shift): a sidebar of categories and a grid of mod cards, each with
+ * a short description and a switch, like the menus in Lunar, Dawn and LabyMod.
+ */
 public class ClientSettingsScreen extends UiScreen {
-	private int panelX, panelY, panelW, panelH, colW;
+	private enum Category { HUD("HUD"), GAMEPLAY("Gameplay"), EMOTES("Emotes"), LOOK("Look");
+		final String title; Category(String t) { title = t; } }
+
+	private static Category category = Category.HUD; // remembered while the game runs
+
+	private static final Map<String, String> HUD_DESC = Map.of(
+			"fps", "Frames per second", "cps", "Clicks per second", "ping", "Latency on servers",
+			"coords", "Your X Y Z position", "direction", "Which way you face", "keystrokes", "WASD, mouse and space",
+			"armor", "Armor and durability", "server", "Current server address", "clock", "Real-world time",
+			"sprint", "Shows toggle sprint");
+
+	private int px, py, pw, ph, sideW;
+	private final List<UiButton> cards = new ArrayList<>();
+	private float categoryTime;
 
 	public ClientSettingsScreen(Screen parent) {
-		super("Core Settings", parent);
+		super("Core", parent);
 	}
 
 	@Override
 	protected void build() {
 		CoreConfig cfg = CoreClient.CONFIG;
-		int rowH = 18, gap = 3;
-		colW = 128;
-		int hudRows = (Hud.MODULES.size() + 1) / 2;
-		int rows = Math.max(hudRows, 8);
-		panelW = colW * 3 + 12 * 2 + 4 + 14;
-		panelH = 48 + rows * (rowH + gap) + 32;
-		panelX = this.width / 2 - panelW / 2;
-		panelY = Math.max(4, this.height / 2 - panelH / 2);
+		pw = Math.min(452, this.width - 16);
+		ph = Math.min(256, this.height - 12);
+		px = (this.width - pw) / 2;
+		py = (this.height - ph) / 2;
+		sideW = 104;
 
-		int lx = panelX + 12, rx = panelX + 12 + colW * 2 + 4 + 14;
-		int y = panelY + 48;
-
-		for (int i = 0; i < Hud.MODULES.size(); i++) {
-			HudModule m = Hud.MODULES.get(i);
-			int col = i / hudRows, row = i % hudRows;
-			add(UiButton.of(lx + col * (colW + 4), y + row * (rowH + gap), colW, rowH, m.name,
-					() -> cfg.toggle(m.id)).toggle(m::enabled));
+		// sidebar
+		int ny = py + 44;
+		for (Category c : Category.values()) {
+			add(UiButton.of(px + 8, ny, sideW - 16, 18, c.title, () -> switchTo(c)).nav(() -> category == c));
+			ny += 21;
 		}
+		add(UiButton.of(px + 8, py + ph - 50, sideW - 16, 18, "Edit HUD", () -> client.setScreen(new HudEditorScreen(this))));
+		add(UiButton.of(px + 8, py + ph - 27, sideW - 16, 18, "Done", this::close).primary());
 
-		y = panelY + 48;
-		add(UiButton.of(rx, y, colW, rowH, "Custom main menu", () -> {
-			cfg.customMenu = !cfg.customMenu;
-			cfg.save();
-		}).toggle(() -> cfg.customMenu));
-		y += rowH + gap;
-		add(UiButton.of(rx, y, colW, rowH, "Toggle sprint", () -> {
-			cfg.toggleSprint = !cfg.toggleSprint;
-			cfg.save();
-		}).toggle(() -> cfg.toggleSprint));
-		y += rowH + gap;
-		add(UiButton.of(rx, y, colW, rowH, "Zoom (hold C)", () -> {
-			cfg.zoom = !cfg.zoom;
-			cfg.save();
-		}).toggle(() -> cfg.zoom));
-		y += rowH + gap;
-		add(UiButton.of(rx, y, colW, rowH, "Text shadow", () -> {
-			cfg.textShadow = !cfg.textShadow;
-			cfg.save();
-		}).toggle(() -> cfg.textShadow));
-		y += rowH + gap;
-		add(UiButton.of(rx, y, colW, rowH, "Window title", () -> {
-			cfg.customTitle = !cfg.customTitle;
-			cfg.save();
-			CoreClient.updateTitle();
-		}).toggle(() -> cfg.customTitle));
-		y += rowH + gap;
-		add(new UiButton(rx, y, colW, rowH, () -> "Accent: " + Theme.accentName(), () -> {
-			cfg.accent = Math.floorMod(cfg.accent + 1, Theme.ACCENTS.length);
-			cfg.save();
-		}));
-		y += rowH + gap;
-		add(new UiButton(rx, y, colW, rowH, () -> "HUD background: " + Math.round(cfg.hudOpacity / 2.55f) + "%", () -> {
-			int[] steps = {0, 60, 120, 180, 230};
-			int next = steps[0];
-			for (int s : steps) if (s > cfg.hudOpacity) { next = s; break; }
-			cfg.hudOpacity = next;
-			cfg.save();
-		}));
-		y += rowH + gap;
-		add(UiButton.of(rx, y, colW, rowH, "Edit HUD layout", () -> client.setScreen(new HudEditorScreen(this))));
+		// cards
+		cards.clear();
+		int cx = px + sideW + 4, cw = (pw - sideW - 4 - 12 - 6) / 2, ch = 32, gap = 6;
+		int cy = py + 40;
+		List<UiButton> list = new ArrayList<>();
+		switch (category) {
+			case HUD -> {
+				for (HudModule m : Hud.MODULES) {
+					list.add(UiButton.of(0, 0, cw, ch, m.name, () -> cfg.toggle(m.id)).toggle(m::enabled)
+							.card(HUD_DESC.getOrDefault(m.id, "")));
+				}
+			}
+			case GAMEPLAY -> {
+				list.add(toggle(cw, ch, "Toggle sprint", "Keep sprinting while walking", () -> cfg.toggleSprint, () -> cfg.toggleSprint = !cfg.toggleSprint));
+				list.add(toggle(cw, ch, "Zoom", "Hold C to zoom in", () -> cfg.zoom, () -> cfg.zoom = !cfg.zoom));
+				list.add(toggle(cw, ch, "Window title", "Shows Core Client in the title", () -> cfg.customTitle, () -> {
+					cfg.customTitle = !cfg.customTitle;
+					CoreClient.updateTitle();
+				}));
+			}
+			case EMOTES -> {
+				list.add(toggle(cw, ch, "Emote wheel", "Hold B, point, release", () -> cfg.emotes, () -> cfg.emotes = !cfg.emotes));
+				list.add(toggle(cw, ch, "Front camera", "See yourself while emoting", () -> cfg.emoteCamera, () -> cfg.emoteCamera = !cfg.emoteCamera));
+				list.add(toggle(cw, ch, "Stop when moving", "Walking or clicking ends it", () -> cfg.emoteStopOnMove, () -> cfg.emoteStopOnMove = !cfg.emoteStopOnMove));
+			}
+			case LOOK -> {
+				list.add(toggle(cw, ch, "Core main menu", "Replaces the title screen", () -> cfg.customMenu, () -> cfg.customMenu = !cfg.customMenu));
+				list.add(toggle(cw, ch, "Menu panorama", "Moving world behind the menu", () -> cfg.panorama, () -> cfg.panorama = !cfg.panorama));
+				list.add(toggle(cw, ch, "Text shadow", "Shadow under HUD text", () -> cfg.textShadow, () -> cfg.textShadow = !cfg.textShadow));
+				list.add(new UiButton(0, 0, cw, ch, () -> "Accent", () -> {
+					cfg.accent = Math.floorMod(cfg.accent + 1, Theme.ACCENTS.length);
+					cfg.save();
+				}).card("Click to change").value(Theme::accentName));
+				list.add(new UiButton(0, 0, cw, ch, () -> "HUD background", () -> {
+					int[] steps = {0, 60, 120, 180, 230};
+					int next = steps[0];
+					for (int s : steps) if (s > cfg.hudOpacity) { next = s; break; }
+					cfg.hudOpacity = next;
+					cfg.save();
+				}).card("Opacity behind HUD").value(() -> Math.round(cfg.hudOpacity / 2.55f) + "%"));
+			}
+		}
+		for (int i = 0; i < list.size(); i++) {
+			UiButton b = list.get(i);
+			b.x = cx + (i % 2) * (cw + gap);
+			b.y = cy + (i / 2) * (ch + gap);
+			cards.add(add(b));
+		}
+	}
 
-		int by = panelY + panelH - 26;
-		add(UiButton.of(panelX + panelW / 2 - 50, by, 100, 18, "Done", this::close).primary());
+	private UiButton toggle(int w, int h, String title, String desc, BooleanSupplier state, Runnable flip) {
+		return UiButton.of(0, 0, w, h, title, () -> {
+			flip.run();
+			CoreClient.CONFIG.save();
+		}).toggle(state).card(desc);
+	}
+
+	private void switchTo(Category c) {
+		if (category == c) return;
+		category = c;
+		categoryTime = time;
+		init();
+	}
+
+	@Override
+	protected void animate(float t) {
+		float open = openProgress();
+		for (UiButton b : buttons) {
+			int i = cards.indexOf(b);
+			if (i < 0) {
+				b.alpha = open;
+				b.slideY = 0f;
+			} else {
+				// cards rise in one after another when the menu opens or the category changes
+				float p = Anim.cubicOut(Anim.seg(time, Math.max(categoryTime, 0.05f) + i * 0.025f, 0.25f));
+				b.alpha = p * open;
+				b.slideY = (1f - p) * 6f;
+			}
+		}
 	}
 
 	@Override
@@ -104,17 +156,24 @@ public class ClientSettingsScreen extends UiScreen {
 	@Override
 	protected void drawContent(DrawContext ctx, int mouseX, int mouseY, float dt) {
 		float a = openProgress();
-		int py = Math.round(panelY + (1f - a) * 6f);
-		Ui.round(ctx, panelX, py, panelW, panelH, Theme.fade(Theme.PANEL, a));
+		int y = Math.round(py + (1f - a) * 6f);
 
-		// header: logo mark + title
-		Logo.mark(ctx, panelX + 19, py + 16, 16, a);
-		Ui.text(ctx, "Core", panelX + 31, py + 13, Theme.fade(Theme.TEXT, a));
-		String hint = "Right Shift in-game";
-		Ui.text(ctx, hint, panelX + panelW - 12 - Ui.width(hint), py + 13, Theme.fade(0xFF5C6475, a));
-		ctx.fill(panelX + 12, py + 31, panelX + panelW - 12, py + 32, Theme.fade(0x14FFFFFF, a));
+		// panel + sidebar
+		Ui.round(ctx, px, y, pw, ph, Theme.fade(0xF20E1117, a));
+		Ui.round(ctx, px + 3, y + 3, sideW - 6, ph - 6, Theme.fade(0x0DFFFFFF, a));
 
-		Ui.text(ctx, "HUD", panelX + 12, py + 36, Theme.fade(0xFF5C6475, a));
-		Ui.text(ctx, "CLIENT", panelX + 12 + colW * 2 + 4 + 14, py + 36, Theme.fade(0xFF5C6475, a));
+		// brand in the sidebar
+		Logo.mark(ctx, px + 20, y + 20, 18, a);
+		Logo.wordmark(ctx, px + 33, y + 15, 9, a);
+
+		// content header
+		int cx = px + sideW + 4;
+		Ui.text(ctx, category.title, cx, y + 16, Theme.fade(Theme.TEXT, a));
+		int on = 0;
+		for (UiButton b : cards) if (b.isToggleOn()) on++;
+		String count = cards.stream().anyMatch(UiButton::isToggle) ? on + " on" : "";
+		Ui.text(ctx, count, cx + Ui.width(category.title) + 8, y + 16, Theme.fade(0xFF5C6475, a));
+		String hint = "Right Shift";
+		Ui.scaled(ctx, hint, px + pw - 12 - Math.round(Ui.width(hint) * 0.75f), y + 17, 0.75f, Theme.fade(0xFF5C6475, a), false);
 	}
 }

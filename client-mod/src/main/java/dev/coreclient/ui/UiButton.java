@@ -15,6 +15,12 @@ public class UiButton {
 	private final Runnable action;
 	private BooleanSupplier toggleState;
 	private boolean primary;
+	/** Card style: a second, dimmer line under the title (Lunar-style mod cards). */
+	private String desc;
+	/** Card style without a switch: shows this value on the right (e.g. "Cyan"). */
+	private Supplier<String> value;
+	/** Sidebar tab style: highlighted while this returns true. */
+	private BooleanSupplier navActive;
 	private float hover;
 	private float knob = -1;
 
@@ -37,9 +43,32 @@ public class UiButton {
 		return this;
 	}
 
+	public UiButton card(String description) {
+		this.desc = description;
+		return this;
+	}
+
+	public UiButton value(Supplier<String> v) {
+		this.value = v;
+		return this;
+	}
+
+	public UiButton nav(BooleanSupplier active) {
+		this.navActive = active;
+		return this;
+	}
+
 	public UiButton primary() {
 		this.primary = true;
 		return this;
+	}
+
+	public boolean isToggle() {
+		return toggleState != null;
+	}
+
+	public boolean isToggleOn() {
+		return toggleState != null && toggleState.getAsBoolean();
 	}
 
 	public boolean isOver(double mx, double my) {
@@ -55,6 +84,35 @@ public class UiButton {
 		hover = Ui.approach(hover, isOver(mx, my) ? 1f : 0f, 16f, dt);
 		int accent = Theme.accent();
 		int bx = x, by = Math.round(y + slideY);
+
+		if (navActive != null) {
+			boolean on = navActive.getAsBoolean();
+			Ui.round(ctx, bx, by, w, h, Theme.fade(on ? 0x1AFFFFFF : Theme.withAlpha(0xFFFFFF, Math.round(14 * hover)), alpha));
+			if (on) Ui.round(ctx, bx, by + 4, 2, h - 8, Theme.fade(accent, alpha));
+			Ui.text(ctx, label.get(), bx + 10, by + (h - 8) / 2,
+					Theme.fade(on ? Theme.TEXT : Theme.mix(0xFF8A93A6, 0xFFC9D0DC, hover), alpha));
+			return;
+		}
+
+		if (desc != null) {
+			// mod card: title + description, switch (or value) on the right
+			boolean on = toggleState != null && toggleState.getAsBoolean();
+			Ui.round(ctx, bx, by, w, h, Theme.fade(Theme.mix(0x12FFFFFF, 0x20FFFFFF, hover), alpha));
+			if (on) Ui.round(ctx, bx, by + 6, 2, h - 12, Theme.fade(accent, alpha));
+			Ui.text(ctx, label.get(), bx + 9, by + 7, Theme.fade(Theme.TEXT, alpha));
+			Ui.scaled(ctx, desc, bx + 9, by + 19, 0.75f, Theme.fade(0xFF6B7385, alpha), false);
+			if (toggleState != null) {
+				knob = knob < 0 ? (on ? 1f : 0f) : Ui.approach(knob, on ? 1f : 0f, 18f, dt);
+				int pw = 20, ph = 10, px = bx + w - pw - 8, py = by + (h - ph) / 2;
+				Ui.round(ctx, px, py, pw, ph, Theme.fade(Theme.mix(0xFF2A303C, accent, knob), alpha));
+				int kx = Math.round(px + 1 + (pw - 10) * knob);
+				Ui.round(ctx, kx, py + 1, 8, ph - 2, Theme.fade(Theme.mix(0xFF8A93A6, 0xFF0B0D12, knob), alpha));
+			} else if (value != null) {
+				String v = value.get();
+				Ui.text(ctx, v, bx + w - 8 - Ui.width(v), by + (h - 8) / 2, Theme.fade(accent, alpha));
+			}
+			return;
+		}
 
 		if (toggleState != null) {
 			// settings row: no box until hovered, label left, switch right
