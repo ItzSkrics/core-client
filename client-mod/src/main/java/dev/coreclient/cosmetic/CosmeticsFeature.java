@@ -100,9 +100,10 @@ public class CosmeticsFeature extends FeatureRenderer<PlayerEntityRenderState, P
 		float flap = 0.22f * (float) Math.sin(t * (3f + moving * 5f)) + 0.15f * Math.min(1f, moving);
 		for (int side = -1; side <= 1; side += 2) {
 			m.push();
-			m.translate(side * 1.2f, 2.5f, 2.3f);
-			m.multiply(RotationAxis.POSITIVE_Y.rotation(side * (0.55f + flap)));
-			m.multiply(RotationAxis.POSITIVE_Z.rotation(side * -0.12f));
+			m.translate(side * 1.2f, 1.5f, 2.3f);
+			m.multiply(RotationAxis.POSITIVE_Y.rotation(side * (0.5f + flap)));
+			m.multiply(RotationAxis.POSITIVE_Z.rotation(side * -0.55f)); // lift the tips above the shoulders
+			m.scale(1.3f, 1.3f, 1.3f);
 			final int s = side;
 			draw(m, q, light, false, () -> Pieces.wing(s));
 			m.pop();
