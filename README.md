@@ -85,7 +85,7 @@ Logo files are in `brand/`. To change the logo, edit `brand/mark.py` (shape) or 
 
   Pick them in the **Wardrobe** (pause menu), which shows a live, spinnable preview.
 
-- **Emotes:** hold **B** for the emote wheel, point at an emote and let go. The emotes are Wave, Clap, Cheer, Dab, Facepalm, Point, Shrug and Dance (which loops). The camera swings round so you can see yourself, and moving ends the emote. On a server running the Core relay, other Core players see your emotes too; everywhere else, only you see them.
+- **Emotes (50):** hold **B** for the emote wheel, point at an emote and let go. The first page holds your 8 favourites. Flip pages with **Q / E**, the arrow keys, **1–8** or the side arrows, and press **F** on an emote to star or unstar it (right-click in the wardrobe works too). The 50 include Wave, Dab, Floss, Griddy, Robot, Running man, Air guitar, Drums, Boxing, Zombie, Chicken, Swim, Meditate, Sleep, Salute, Bow, T-pose and more; the dances loop until you move. The camera swings round so you can see yourself, and moving ends the emote. On a server running the Core relay, other Core players see your emotes too; everywhere else, only you see them.
 - **Mod menu (Right Shift):** a sidebar with HUD, Gameplay, Emotes and Look categories, plus mod cards with descriptions and switches.
 - **Panorama main menu:** the rotating world sits behind the Core menu. You can turn it off under Look.
 - Custom main menu with the animated logo intro

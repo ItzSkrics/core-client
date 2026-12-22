@@ -499,6 +499,24 @@ api.on('state', (s) => {
   renderPlay();
 });
 
+// ---------- what's new (release notes of the version you just updated to) ----------
+function showWhatsNew(w, version) {
+  if (!w) return;
+  const lines = (w.notes || '').split('\n').filter(Boolean);
+  if (lines.length) {
+    $('new-label').textContent = `New in v${version}`;
+    $('new-title').textContent = lines[0].replace(/\s*\(.*?\)\s*$/, '');
+    const body = $('new-body');
+    body.textContent = '';
+    for (const l of lines.slice(1, 6)) {
+      const li = document.createElement('li');
+      li.textContent = l.replace(/^[-*]\s*/, '');
+      body.appendChild(li);
+    }
+  }
+  if (w.updated) setTimeout(() => toast(`Updated to v${version}`), 900);
+}
+
 // ---------- start: the logo intro plays while we load, then the app fades in ----------
 (async () => {
   // shards in -> star pops -> zoom -> text fades in, then a short hold (click to skip)
@@ -515,6 +533,7 @@ api.on('state', (s) => {
   buildSettings(init.totalGb);
   renderAccount();
   if (init.updateReady) showUpdate({ state: 'ready', version: init.updateReady });
+  showWhatsNew(init.whatsNew, init.version);
   await minSplash;
   document.body.classList.remove('booting');
   if (init.restoreError) setTimeout(() => toast(init.restoreError, true), 800);

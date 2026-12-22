@@ -5,6 +5,7 @@ import dev.coreclient.cosmetic.Cosmetics;
 import dev.coreclient.cosmetic.Palette;
 import dev.coreclient.emote.Emote;
 import dev.coreclient.emote.Emotes;
+import dev.coreclient.emote.Favorites;
 import dev.coreclient.ui.Anim;
 import dev.coreclient.ui.Theme;
 import dev.coreclient.ui.Ui;
@@ -36,6 +37,9 @@ public class WardrobeScreen extends UiScreen {
 		final String title; Tab(String t) { title = t; } }
 
 	private static Tab tab = Tab.BACK;
+	private static int page;
+	private int pages = 1;
+	private int[] pagerL, pagerR;
 	private float yaw = 200f, yawVel, tabTime;
 	private boolean dragging;
 	private int dragLastX;
@@ -86,12 +90,29 @@ public class WardrobeScreen extends UiScreen {
 			cardItems.add(slot); // "None"
 			cardItems.addAll(Cosmetic.inSlot(slot));
 		}
-		int gx = px + stageW + 12, gy = py + 38, cw = 44, ch = 52, gap = 4;
+		boolean small = tab == Tab.EMOTES;
+		int gx = px + stageW + 12, gy = py + 38, cw = small ? 38 : 44, ch = small ? 46 : 52, gap = 4;
 		int cols = Math.max(1, (pw - stageW - 22 + gap) / (cw + gap));
+		int avail = ph - 38 - 30;
+		int rows = Math.max(1, (avail + gap) / (ch + gap));
+		int perPage = cols * rows;
+		if (cardItems.size() > perPage) {             // leave room for the pager
+			rows = Math.max(1, (avail - 16 + gap) / (ch + gap));
+			perPage = cols * rows;
+		}
+		pages = Math.max(1, (cardItems.size() + perPage - 1) / perPage);
+		if (page >= pages) page = pages - 1;
+		List<Object> shown = new ArrayList<>(cardItems.subList(page * perPage, Math.min(cardItems.size(), (page + 1) * perPage)));
+		cardItems.clear();
+		cardItems.addAll(shown);
 		for (int i = 0; i < cardItems.size(); i++) {
 			cardRects.add(new int[]{gx + (i % cols) * (cw + gap), gy + (i / cols) * (ch + gap), cw, ch});
 			cardHover.add(new float[1]);
 		}
+		int gridW = cols * (cw + gap) - gap;
+		int pyPager = gy + rows * (ch + gap) + 1;
+		pagerL = pages > 1 ? new int[]{gx + gridW / 2 - 34, pyPager, 14, 12} : null;
+		pagerR = pages > 1 ? new int[]{gx + gridW / 2 + 20, pyPager, 14, 12} : null;
 	}
 
 	@Override
@@ -186,6 +207,21 @@ public class WardrobeScreen extends UiScreen {
 			if (Ui.width(name) > r[2] - 6) name = name.substring(0, Math.max(1, name.length() - 3)) + ".";
 			Ui.scaled(ctx, name, r[0] + Math.round((r[2] - Ui.width(name) * 0.75f) / 2f), ry + r[3] - 13, 0.75f,
 					Theme.fade(equipped ? accent : 0xFFE8EEF7, in), false);
+			if (item instanceof Emote e && Favorites.has(e)) {
+				Ui.scaled(ctx, "\u2605", r[0] + r[2] - 9, ry + 3, 0.75f, Theme.fade(accent, in), false);
+			}
+		}
+
+		// pager
+		if (pagerL != null) {
+			int dy = y0 - py;
+			for (int[] r : new int[][]{pagerL, pagerR}) {
+				boolean over = inside(r, mouseX, mouseY);
+				Ui.round(ctx, r[0], r[1] + dy, r[2], r[3], Theme.fade(over ? Theme.withAlpha(accent, 0x50) : 0x14FFFFFF, a));
+				Ui.centered(ctx, r == pagerL ? "\u2039" : "\u203A", r[0] + r[2] / 2 + 1, r[1] + dy + 2, Theme.fade(over ? accent : 0xFFC9D0DC, a));
+			}
+			String pg = (page + 1) + " / " + pages;
+			Ui.centered(ctx, pg, (pagerL[0] + pagerR[0] + pagerR[2]) / 2, pagerL[1] + dy + 2, Theme.fade(0xFF8A93A6, a));
 		}
 
 		// live preview of what you're pointing at
@@ -199,9 +235,10 @@ public class WardrobeScreen extends UiScreen {
 		// footer: what the hovered/equipped item is
 		String info;
 		if (hovered instanceof Cosmetic c) info = c.desc;
-		else if (hovered instanceof Emote e) info = e.loop ? "Click to play. Loops until you move." : "Click to play on the preview";
+		else if (hovered instanceof Emote e) info = (e.loop ? "Click: play (loops)" : "Click: play") + "  \u00B7  Right-click: " + (Favorites.has(e) ? "unstar" : "\u2605");
 		else if (hovered instanceof Cosmetic.Slot) info = "Take off whatever is in this slot";
 		else if (tab == Tab.TRAIL) info = "Trails show at your feet while you walk";
+		else if (tab == Tab.EMOTES) info = "\u2605 favourites go on the first page of the wheel (B)";
 		else info = "Hover to preview, click to equip";
 		Ui.scaled(ctx, info, px + stageW + 12, y0 + ph - 20, 0.8f, Theme.fade(0xFF8A93A6, a), false);
 	}
@@ -277,12 +314,27 @@ public class WardrobeScreen extends UiScreen {
 			}
 			return;
 		}
+		if (rightPressed && tab == Tab.EMOTES) {
+			for (int i = 0; i < cardRects.size(); i++) {
+				if (inside(cardRects.get(i), mouseX, mouseY) && cardItems.get(i) instanceof Emote e) {
+					Favorites.toggle(e);
+					return;
+				}
+			}
+		}
 		if (!leftPressed) return;
+		if (pagerL != null && (inside(pagerL, mouseX, mouseY) || inside(pagerR, mouseX, mouseY))) {
+			page = (page + (inside(pagerR, mouseX, mouseY) ? 1 : pages - 1)) % pages;
+			tabTime = time;
+			layoutCards();
+			return;
+		}
 		for (int i = 0; i < tabRects.size(); i++) {
 			if (inside(tabRects.get(i), mouseX, mouseY)) {
 				Tab t = Tab.values()[i];
 				if (t != tab) {
 					tab = t;
+					page = 0;
 					tabTime = time;
 					Cosmetics.clearPreview();
 					layoutCards();

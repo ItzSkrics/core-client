@@ -403,6 +403,9 @@ kbd {
 .card.new { background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.12), rgba(255,255,255,0.02) 70%); border-color: rgba(var(--accent-rgb), 0.22); }
 .new-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
 .card.new .muted { line-height: 1.6; }
+.new-body { list-style: none; margin: 6px 0 0; padding: 0; font-size: 12.5px; }
+.new-body li { position: relative; padding-left: 14px; margin-bottom: 4px; }
+.new-body li::before { content: ''; position: absolute; left: 2px; top: 0.62em; width: 5px; height: 5px; border-radius: 2px; background: var(--accent); }
 .card.new kbd { min-width: 22px; height: 20px; }
 .side-cards.in { transition-delay: 0.7s; }
 

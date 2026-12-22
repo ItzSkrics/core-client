@@ -153,12 +153,27 @@ function setupAutoUpdate() {
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.on('update-available', (i) => { log(`Launcher update ${i.version} found, downloading…`); send('update', { state: 'downloading', version: i.version }); });
   autoUpdater.on('download-progress', (p) => send('update', { state: 'downloading', percent: p.percent }));
-  autoUpdater.on('update-downloaded', (i) => { updateReady = i.version; send('update', { state: 'ready', version: i.version }); });
+  autoUpdater.on('update-downloaded', (i) => {
+    updateReady = i.version;
+    // keep the release notes so the next start can show "What's new"
+    try { saveSettings({ ...loadSettings(), notes: { version: i.version, text: notesText(i.releaseNotes) } }); } catch (_) {}
+    send('update', { state: 'ready', version: i.version });
+  });
   autoUpdater.on('update-not-available', () => send('update', { state: 'none' }));
   autoUpdater.on('error', (e) => { log(`Update check failed: ${e.message || e}`); send('update', { state: 'error' }); });
   const check = () => autoUpdater.checkForUpdates().catch(() => {});
   check();
   setInterval(check, 15 * 60 * 1000);
+}
+
+/** Release notes arrive as HTML (GitHub) or a list of notes; turn them into plain lines. */
+function notesText(n) {
+  if (!n) return '';
+  if (Array.isArray(n)) n = n.map((x) => x.note || '').join('\n');
+  return String(n)
+    .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|li|h\d)>/gi, '\n').replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .split('\n').map((l) => l.trim()).filter((l) => l && !/^(Co-Authored-By|Claude-Session):/i.test(l)).join('\n');
 }
 
 // "Check for updates" button
@@ -213,10 +228,20 @@ ipcMain.handle('init', async () => {
     themes: THEMES,
     mcVersion: installer.MC_VERSION,
     version: app.getVersion(),
+    whatsNew: whatsNew(settings),
     restoreError,
     updateReady,
   };
 });
+
+/** After an update: the notes for this version, shown once on the home page. */
+function whatsNew(settings) {
+  const v = app.getVersion();
+  const fresh = settings.lastVersion && settings.lastVersion !== v;
+  if (settings.lastVersion !== v) saveSettings({ ...loadSettings(), lastVersion: v });
+  const n = settings.notes && settings.notes.version === v ? settings.notes.text : '';
+  return { updated: !!fresh, notes: n };
+}
 
 /** Background reconnect after a network failure at start-up. */
 function retryRestoreLater(refresh, attempt = 1) {

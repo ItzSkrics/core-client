@@ -34,6 +34,7 @@ public class CoreConfig {
 	public boolean emotes = true;          // hold B for the emote wheel
 	public boolean emoteCamera = true;     // switch to front view while emoting
 	public boolean emoteStopOnMove = true; // moving or clicking ends the emote
+	public int[] emoteFavorites;           // emote ids on the wheel's first page (up to 8), or null for the defaults
 
 	// Look
 	public int accent = 0;          // index into Theme.ACCENTS
