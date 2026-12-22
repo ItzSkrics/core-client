@@ -73,8 +73,36 @@ function readRefreshToken() {
   } catch { return null; }
 }
 
+// ---------- network resilience for Microsoft / Xbox Live sign-in ----------
+const NET_ERR = /ETIMEDOUT|ECONNRESET|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|socket hang up|fetch failed|network|timed? ?out/i;
+const isNetworkError = (err) => NET_ERR.test(String((err && (err.message || err.code)) || err) + ' ' + String(err && err.cause && (err.cause.code || err.cause.message) || ''));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Runs fn, retrying network failures (not real sign-in errors) with a short back-off. */
+async function withRetry(fn, tries = 4) {
+  let last;
+  for (let i = 0; i < tries; i++) {
+    try { return await fn(); } catch (err) {
+      last = err;
+      if (!isNetworkError(err)) throw err;
+      log(`Network hiccup (${String(err.message || err).slice(0, 80)}), retrying…`);
+      await sleep(1200 * (i + 1));
+    }
+  }
+  throw last;
+}
+
+function friendlyError(err) {
+  const msg = String(err && err.message ? err.message : err);
+  if (isNetworkError(err)) {
+    const host = (msg.match(/https?:\/\/([^/\s]+)/) || [])[1];
+    return `Couldn't reach ${host && host.includes('xbox') ? 'Xbox Live' : 'Microsoft'} (the connection timed out). Check your internet, VPN or antivirus, then try again.`;
+  }
+  return msg;
+}
+
 async function finishLogin(xbox) {
-  const mc = await xbox.getMinecraft();
+  const mc = await withRetry(() => xbox.getMinecraft());
   if (!mc.profile) throw new Error('This Microsoft account does not own Minecraft: Java Edition.');
   saveRefreshToken(xbox.save());
   account = { name: mc.profile.name, uuid: mc.profile.id, mclc: mc.mclc() };
@@ -164,11 +192,17 @@ ipcMain.handle('init', async () => {
   const refresh = readRefreshToken();
   if (refresh) {
     try {
-      const xbox = await new Auth('select_account').refresh(refresh);
+      const xbox = await withRetry(() => new Auth('select_account').refresh(refresh));
       await finishLogin(xbox);
     } catch (err) {
-      restoreError = 'Session expired, please sign in again.';
       log(`Could not restore session: ${err.message || err}`);
+      if (isNetworkError(err)) {
+        // Keep the saved login: it's the network, not the account. Keep trying quietly.
+        restoreError = 'Offline: couldn\'t reach Microsoft. Reconnecting automatically…';
+        retryRestoreLater(refresh);
+      } else {
+        restoreError = 'Session expired, please sign in again.';
+      }
     }
   }
   return {
@@ -184,6 +218,23 @@ ipcMain.handle('init', async () => {
   };
 });
 
+/** Background reconnect after a network failure at start-up. */
+function retryRestoreLater(refresh, attempt = 1) {
+  if (attempt > 10 || account) return;
+  setTimeout(async () => {
+    if (account) return;
+    try {
+      const xbox = await new Auth('select_account').refresh(refresh);
+      await finishLogin(xbox);
+      log('Reconnected to Microsoft.');
+      send('account', publicAccount());
+    } catch (err) {
+      if (isNetworkError(err)) retryRestoreLater(refresh, attempt + 1);
+      else send('account-error', 'Session expired, please sign in again.');
+    }
+  }, Math.min(60000, 8000 * attempt));
+}
+
 ipcMain.handle('login', async () => {
   try {
     const xbox = await new Auth('select_account').launch('electron', {
@@ -193,7 +244,8 @@ ipcMain.handle('login', async () => {
   } catch (err) {
     const msg = String(err && err.message ? err.message : err);
     if (msg.includes('gui.closed')) return { ok: false, cancelled: true };
-    return { ok: false, error: msg };
+    log(`Sign-in failed: ${msg}`);
+    return { ok: false, error: friendlyError(err) };
   }
 });
 
@@ -280,7 +332,7 @@ ipcMain.handle('launch', async () => {
 
     // Refresh the Minecraft token if it is close to expiring
     try {
-      const xbox = await new Auth('select_account').refresh(readRefreshToken());
+      const xbox = await withRetry(() => new Auth('select_account').refresh(readRefreshToken()), 2);
       await finishLogin(xbox);
     } catch (err) {
       log(`Token refresh skipped: ${err.message || err}`);

@@ -159,6 +159,8 @@ $('btn-palette').onclick = async () => {
   if (p) { settings.skinPalette = p; showPalette(p); toast('Cosmetic colours updated from your skin'); }
   else toast("Couldn't read your skin", true);
 };
+api.on('account', (a) => { account = a; renderAccount(); toast(`Signed in as ${a.name}`); });
+api.on('account-error', (m) => toast(m, true));
 api.on('palette', (p) => { settings.skinPalette = p; showPalette(p); });
 
 // ---------- themes ----------

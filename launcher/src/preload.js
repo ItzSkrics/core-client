@@ -22,7 +22,7 @@ contextBridge.exposeInMainWorld('coreApi', {
   refreshPalette: () => ipcRenderer.invoke('refresh-palette'),
   window: (action) => ipcRenderer.send('window', action),
   on: (channel, fn) => {
-    if (['log', 'progress', 'state', 'update', 'palette'].includes(channel)) {
+    if (['log', 'progress', 'state', 'update', 'palette', 'account', 'account-error'].includes(channel)) {
       ipcRenderer.on(channel, (_e, payload) => fn(payload));
     }
   },
