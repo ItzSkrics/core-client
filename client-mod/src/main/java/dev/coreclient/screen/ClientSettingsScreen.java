@@ -175,7 +175,8 @@ public class ClientSettingsScreen extends UiScreen {
 			}
 			case LOOK -> {
 				list.add(toggle(cw, ch, "Core main menu", "Replaces the title screen", () -> cfg.customMenu, () -> cfg.customMenu = !cfg.customMenu));
-				list.add(toggle(cw, ch, "Menu panorama", "Moving world behind the menu", () -> cfg.panorama, () -> cfg.panorama = !cfg.panorama));
+				list.add(cycle(cw, ch, "Menu background", "Behind the main menu", () -> new String[]{"Liquid metal", "Panorama", "Plain"}[Math.floorMod(cfg.menuStyle, 3)],
+						() -> cfg.menuStyle = Math.floorMod(cfg.menuStyle + 1, 3)));
 				list.add(new UiButton(0, 0, cw, ch, () -> "Accent", () -> {
 					cfg.accent = Math.floorMod(cfg.accent + 1, Theme.ACCENTS.length);
 					cfg.save();

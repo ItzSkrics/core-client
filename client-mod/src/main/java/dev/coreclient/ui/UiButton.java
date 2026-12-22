@@ -38,6 +38,14 @@ public class UiButton {
 		return new UiButton(x, y, w, h, () -> label, action);
 	}
 
+	private boolean metal;
+
+	/** Liquid-metal look for the main menu: chrome bar (primary) or dark glass with a chrome edge. */
+	public UiButton metal() {
+		this.metal = true;
+		return this;
+	}
+
 	private Runnable settings;
 	private float settingsHover;
 
@@ -162,6 +170,10 @@ public class UiButton {
 
 		String text = label.get();
 		int ty = by + (h - 8) / 2;
+		if (metal) {
+			renderMetal(ctx, bx, by, text, ty);
+			return;
+		}
 		if (primary) {
 			Ui.round(ctx, bx, by, w, h, Theme.fade(Theme.mix(accent, 0xFFFFFFFF, hover * 0.25f), alpha));
 			ctx.drawText(Ui.font(), text, bx + (w - Ui.width(text)) / 2, ty, Theme.fade(0xFF0B0D12, alpha), false);
@@ -169,5 +181,52 @@ public class UiButton {
 			Ui.round(ctx, bx, by, w, h, Theme.fade(Theme.mix(0x12FFFFFF, 0x24FFFFFF, hover), alpha));
 			Ui.centered(ctx, text, bx + w / 2, ty, Theme.fade(Theme.mix(0xFFC9D0DC, 0xFFFFFFFF, hover), alpha));
 		}
+	}
+
+	private static int lerpRgb(int a, int b, float t) {
+		return Theme.mix(a, b, Math.max(0f, Math.min(1f, t)));
+	}
+
+	private void renderMetal(DrawContext ctx, int bx, int by, String text, int ty) {
+		int accent = Theme.accent() | 0xFF000000;
+		int white = 0xFFFFFFFF, black = 0xFF000000;
+		if (primary) {
+			// chrome bar: light at the top, the accent in the middle, darker at the bottom
+			int top = lerpRgb(accent, white, 0.55f + 0.2f * hover);
+			int bottom = lerpRgb(accent, black, 0.25f - 0.1f * hover);
+			ctx.fillGradient(bx + 1, by, bx + w - 1, by + h, Theme.fade(top, alpha), Theme.fade(bottom, alpha));
+			ctx.fillGradient(bx, by + 1, bx + 1, by + h - 1, Theme.fade(top, alpha), Theme.fade(bottom, alpha));
+			ctx.fillGradient(bx + w - 1, by + 1, bx + w, by + h - 1, Theme.fade(top, alpha), Theme.fade(bottom, alpha));
+			ctx.fill(bx + 1, by + 1, bx + w - 1, by + 2, Theme.fade(0x70FFFFFF, alpha));          // top highlight
+			ctx.fill(bx + 1, by + h - 1, bx + w - 1, by + h, Theme.fade(0x40000000, alpha));      // bottom edge
+		} else {
+			// dark glass with a chrome edge that brightens on hover
+			ctx.fill(bx + 1, by + 1, bx + w - 1, by + h - 1, Theme.fade(Theme.mix(0xC80E1016, 0xD8181C26, hover), alpha));
+			int edgeTop = lerpRgb(lerpRgb(accent, white, 0.35f), white, hover * 0.5f);
+			int edgeBottom = lerpRgb(accent, black, 0.75f - 0.25f * hover);
+			ctx.fill(bx + 1, by, bx + w - 1, by + 1, Theme.fade(Theme.withAlpha(edgeTop, 170 + Math.round(85 * hover)), alpha));
+			ctx.fill(bx + 1, by + h - 1, bx + w - 1, by + h, Theme.fade(Theme.withAlpha(edgeBottom, 200), alpha));
+			ctx.fillGradient(bx, by + 1, bx + 1, by + h - 1, Theme.fade(Theme.withAlpha(edgeTop, 150 + Math.round(80 * hover)), alpha),
+					Theme.fade(Theme.withAlpha(edgeBottom, 200), alpha));
+			ctx.fillGradient(bx + w - 1, by + 1, bx + w, by + h - 1, Theme.fade(Theme.withAlpha(edgeTop, 150 + Math.round(80 * hover)), alpha),
+					Theme.fade(Theme.withAlpha(edgeBottom, 200), alpha));
+		}
+		// a sheen sweeps across while hovered
+		if (hover > 0.02f) {
+			float t = (System.nanoTime() / 1e9f * 0.8f) % 1.6f - 0.3f;
+			int cx = bx + Math.round(t * w);
+			ctx.enableScissor(bx + 1, by + 1, bx + w - 1, by + h - 1);
+			for (int i = -8; i <= 8; i++) {
+				int a = Math.round((primary ? 90 : 55) * hover * alpha * (1f - Math.abs(i) / 9f));
+				if (a <= 0) continue;
+				// slanted: each column is shifted with height via two short pieces
+				int x = cx + i;
+				ctx.fill(x, by + 1, x + 1, by + h / 2, (a << 24) | 0xFFFFFF);
+				ctx.fill(x - 2, by + h / 2, x - 1, by + h - 1, (a << 24) | 0xFFFFFF);
+			}
+			ctx.disableScissor();
+		}
+		int fg = primary ? 0xFF0B0D12 : Theme.mix(0xFFD5DBE5, 0xFFFFFFFF, hover);
+		ctx.drawText(Ui.font(), text, bx + (w - Ui.width(text)) / 2, ty, Theme.fade(fg, alpha), !primary);
 	}
 }

@@ -27,6 +27,7 @@ public class CoreConfig {
 	public boolean zoomToggle = false;     // press once instead of holding
 	public boolean customTitle = true;
 	public boolean panorama = true;       // animated world panorama behind the main menu
+	public int menuStyle = 0;             // main menu background: 0 liquid metal, 1 panorama, 2 plain
 
 	// Gameplay mods
 	public boolean fullbright = false;

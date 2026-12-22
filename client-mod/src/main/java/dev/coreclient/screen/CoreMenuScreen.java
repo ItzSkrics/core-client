@@ -3,6 +3,7 @@ package dev.coreclient.screen;
 import dev.coreclient.CoreClient;
 import dev.coreclient.ui.Anim;
 import dev.coreclient.ui.Logo;
+import dev.coreclient.ui.LiquidMetal;
 import dev.coreclient.ui.UiButton;
 import dev.coreclient.ui.UiScreen;
 import dev.coreclient.ui.Theme;
@@ -45,21 +46,28 @@ public class CoreMenuScreen extends UiScreen {
 	protected void build() {
 		int cx = this.width / 2 - BW / 2;
 		int y = buttonsTop();
-		add(UiButton.of(cx, y, BW, BH, "Singleplayer", () -> client.setScreen(new SelectWorldScreen(this))).primary());
+		add(UiButton.of(cx, y, BW, BH, "Singleplayer", () -> client.setScreen(new SelectWorldScreen(this))).primary().metal());
 		y += BH + GAP;
-		add(UiButton.of(cx, y, BW, BH, "Multiplayer", () -> client.setScreen(new MultiplayerScreen(this))));
+		add(UiButton.of(cx, y, BW, BH, "Multiplayer", () -> client.setScreen(new MultiplayerScreen(this))).metal());
 		y += BH + GAP;
 		int half = (BW - GAP) / 2;
-		add(UiButton.of(cx, y, half, BH, "Options", () -> client.setScreen(new OptionsScreen(this, client.options))));
-		add(UiButton.of(cx + half + GAP, y, BW - half - GAP, BH, "Core", () -> client.setScreen(new ClientSettingsScreen(this))));
+		add(UiButton.of(cx, y, half, BH, "Options", () -> client.setScreen(new OptionsScreen(this, client.options))).metal());
+		add(UiButton.of(cx + half + GAP, y, BW - half - GAP, BH, "Core", () -> client.setScreen(new ClientSettingsScreen(this))).metal());
 		y += BH + GAP;
-		add(UiButton.of(cx, y, BW, BH, "Quit", () -> client.scheduleStop()));
+		add(UiButton.of(cx, y, BW, BH, "Quit", () -> client.scheduleStop()).metal());
 	}
 
-	/** Vanilla's rotating world panorama, dimmed and tinted so the menu stays readable. */
+	private static boolean liquid() {
+		return CoreClient.CONFIG.menuStyle == 0;
+	}
+
+	/** Liquid metal (default), or vanilla's rotating world panorama dimmed so the menu stays readable. */
 	@Override
 	public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
-		if (!CoreClient.CONFIG.panorama) {
+		if (liquid() && LiquidMetal.background(ctx, this.width, this.height, Anim.cubicOut(Anim.seg(t(), 0f, 1.2f)))) {
+			return;
+		}
+		if (CoreClient.CONFIG.menuStyle == 2) {
 			super.renderBackground(ctx, mouseX, mouseY, delta);
 			return;
 		}
@@ -110,11 +118,20 @@ public class CoreMenuScreen extends UiScreen {
 		float glow = Math.max(flash, core * breathe);
 		// 3. the whole logo zooms in
 		float zoom = 0.62f + 0.38f * Anim.backOut(Anim.seg(t, 1.0f, 0.55f));
-		Logo.mark(ctx, cx, cy, MARK * zoom, shards, core, glow, fade);
+		// 5. once assembled, the logo turns to liquid metal
+		float chrome = liquid() ? Anim.cubicOut(Anim.seg(t, 1.25f, 0.6f)) : 0f;
+		Logo.mark(ctx, cx, cy, MARK * zoom, shards, core, glow, fade * (1f - chrome));
+		if (chrome > 0f && !LiquidMetal.mark(ctx, cx, cy, MARK * zoom, fade * chrome)) {
+			Logo.mark(ctx, cx, cy, MARK * zoom, shards, core, glow, fade * chrome);
+		}
 
 		// 4. the text fades in underneath
 		float text = Anim.cubicOut(Anim.seg(t, 1.45f, 0.5f));
-		Logo.wordmark(ctx, cx - wordW / 2f, top + MARK + 12 + (1f - text) * 5f, WORD_H, text * fade);
+		float wy = top + MARK + 12 + (1f - text) * 5f;
+		Logo.wordmark(ctx, cx - wordW / 2f, wy, WORD_H, text * fade * (1f - chrome));
+		if (chrome > 0f && !LiquidMetal.wordmark(ctx, cx - wordW / 2f, wy, WORD_H, text * fade * chrome)) {
+			Logo.wordmark(ctx, cx - wordW / 2f, wy, WORD_H, text * fade * chrome);
+		}
 
 		// Footer
 		float foot = Anim.seg(t, 2.1f, 0.5f) * fade;
