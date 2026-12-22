@@ -6,6 +6,7 @@ import dev.coreclient.emote.Emotes;
 import dev.coreclient.feature.Features;
 import dev.coreclient.hud.Hud;
 import dev.coreclient.screen.ClientSettingsScreen;
+import dev.coreclient.screen.WardrobeScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -53,6 +54,8 @@ public class CoreClient implements ClientModInitializer {
 			if (screen instanceof GameMenuScreen) {
 				Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("Core"),
 						b -> client.setScreen(new ClientSettingsScreen(screen))).dimensions(6, 6, 60, 20).build());
+				Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("Wardrobe"),
+						b -> client.setScreen(new WardrobeScreen(screen))).dimensions(70, 6, 70, 20).build());
 			}
 			updateTitle();
 		});

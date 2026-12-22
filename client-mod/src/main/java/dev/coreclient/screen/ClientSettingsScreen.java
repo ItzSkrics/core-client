@@ -84,6 +84,9 @@ public class ClientSettingsScreen extends UiScreen {
 				}));
 			}
 			case COSMETICS -> {
+				list.add(UiButton.of(0, 0, cw, ch, "Open wardrobe", () -> client.setScreen(new WardrobeScreen(this)))
+						.card(client.player != null ? "Preview everything on you" : "Join a world to preview")
+						.value(() -> "→"));
 				for (Cosmetic.Slot slot : Cosmetic.Slot.values()) {
 					list.add(new UiButton(0, 0, cw, ch, () -> slot.title, () -> Cosmetics.cycle(slot))
 							.card("Click to change").value(() -> {

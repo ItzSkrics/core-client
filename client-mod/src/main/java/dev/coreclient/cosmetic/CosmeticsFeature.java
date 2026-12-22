@@ -41,8 +41,7 @@ public class CosmeticsFeature extends FeatureRenderer<PlayerEntityRenderState, P
 	public void render(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, PlayerEntityRenderState state, float limbAngle, float limbDistance) {
 		MinecraftClient client = MinecraftClient.getInstance();
 		if (client.player == null || state.id != client.player.getId() || state.invisible) return;
-		var cfg = CoreClient.CONFIG;
-		Cosmetic head = Cosmetic.byName(cfg.cosHead), back = Cosmetic.byName(cfg.cosBack), aura = Cosmetic.byName(cfg.cosAura);
+		Cosmetic head = Cosmetics.shown(Cosmetic.Slot.HEAD), back = Cosmetics.shown(Cosmetic.Slot.BACK), aura = Cosmetics.shown(Cosmetic.Slot.AURA);
 		if (head == null && back == null && aura == null) return;
 
 		float t = state.age / 20f;

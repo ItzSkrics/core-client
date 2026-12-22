@@ -27,6 +27,45 @@ public final class Cosmetics {
 		});
 	}
 
+	/** While the wardrobe is open, hovering a card previews it here (slot -> cosmetic, or NONE). */
+	private static final java.util.EnumMap<Cosmetic.Slot, Cosmetic> PREVIEW = new java.util.EnumMap<>(Cosmetic.Slot.class);
+	private static final java.util.EnumSet<Cosmetic.Slot> PREVIEW_NONE = java.util.EnumSet.noneOf(Cosmetic.Slot.class);
+
+	public static void preview(Cosmetic.Slot slot, Cosmetic c) {
+		PREVIEW.remove(slot);
+		PREVIEW_NONE.remove(slot);
+		if (c == null) PREVIEW_NONE.add(slot); else PREVIEW.put(slot, c);
+	}
+
+	public static void clearPreview() {
+		PREVIEW.clear();
+		PREVIEW_NONE.clear();
+	}
+
+	/** What to draw right now: a wardrobe preview if one is active, else what's equipped. */
+	public static Cosmetic shown(Cosmetic.Slot slot) {
+		if (PREVIEW_NONE.contains(slot)) return null;
+		Cosmetic p = PREVIEW.get(slot);
+		return p != null ? p : equipped(slot);
+	}
+
+	/** Equip c in its slot, or take it off if it's already on. */
+	public static void toggle(Cosmetic c) {
+		set(c.slot, equipped(c.slot) == c ? null : c);
+	}
+
+	public static void set(Cosmetic.Slot slot, Cosmetic c) {
+		String name = c == null ? "" : c.name();
+		var cfg = CoreClient.CONFIG;
+		switch (slot) {
+			case HEAD -> cfg.cosHead = name;
+			case BACK -> cfg.cosBack = name;
+			case AURA -> cfg.cosAura = name;
+			case TRAIL -> cfg.cosTrail = name;
+		}
+		cfg.save();
+	}
+
 	public static Cosmetic equipped(Cosmetic.Slot slot) {
 		var c = CoreClient.CONFIG;
 		return Cosmetic.byName(switch (slot) {
