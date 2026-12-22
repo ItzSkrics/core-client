@@ -61,22 +61,21 @@ jobs:
           path: launcher/mods
 
       # Where releases go:
-      #  - this repo is public  -> publish here with the built-in token (no setup)
-      #  - private + RELEASES_TOKEN -> publish to the public <owner>/core-client-releases
-      #  - otherwise -> build only (installer in this run's Artifacts)
+      #  - private + RELEASES_TOKEN -> the public <owner>/core-client-releases (auto-update works)
+      #  - otherwise -> a release in this repo (auto-update works once the repo is public)
       - name: Pick release target
         id: target
         shell: bash
         run: |
-          if [ "$IS_PUBLIC" = "true" ]; then
-            echo "repo=${{ github.event.repository.name }}" >> $GITHUB_OUTPUT
-            echo "token=builtin" >> $GITHUB_OUTPUT
-          elif [ -n "$RELEASES_TOKEN" ]; then
+          if [ -n "$RELEASES_TOKEN" ] && [ "$IS_PUBLIC" != "true" ]; then
+            # private code, public downloads (auto-update works)
             echo "repo=${{ env.RELEASES_REPO }}" >> $GITHUB_OUTPUT
             echo "token=secret" >> $GITHUB_OUTPUT
           else
-            echo "repo=${{ env.RELEASES_REPO }}" >> $GITHUB_OUTPUT
-            echo "token=none" >> $GITHUB_OUTPUT
+            # release in this repo: public -> auto-update works; private -> exe on the
+            # Releases page for people signed in with access, no auto-update
+            echo "repo=${{ github.event.repository.name }}" >> $GITHUB_OUTPUT
+            echo "token=builtin" >> $GITHUB_OUTPUT
           fi
 
       - name: Point the updater at the release repo
