@@ -8,6 +8,7 @@ import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.particle.DustParticleEffect;
+import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.List;
@@ -110,6 +111,18 @@ public final class Cosmetics {
 		} else if (trail == Cosmetic.EMBERS) {
 			int color = r.nextInt(3) == 0 ? Palette.secondary() : Palette.accent();
 			client.particleManager.addParticle(new DustParticleEffect(color & 0xFFFFFF, 0.9f), x, y, z, 0, 0.08, 0);
+		} else if (trail == Cosmetic.FLAMES) {
+			client.particleManager.addParticle(ParticleTypes.FLAME, x, y + 0.05, z, 0, 0.01, 0);
+		} else if (trail == Cosmetic.SOUL_FIRE) {
+			client.particleManager.addParticle(ParticleTypes.SOUL_FIRE_FLAME, x, y + 0.05, z, 0, 0.01, 0);
+		} else if (trail == Cosmetic.HEARTS) {
+			if (tick % 8 == 0) client.particleManager.addParticle(ParticleTypes.HEART, x, y + 0.4, z, 0, 0.05, 0);
+		} else if (trail == Cosmetic.NOTES) {
+			if (tick % 4 == 0) client.particleManager.addParticle(ParticleTypes.NOTE, x, y + 0.3, z, r.nextInt(25) / 24.0, 0, 0);
+		} else if (trail == Cosmetic.SNOW) {
+			client.particleManager.addParticle(ParticleTypes.SNOWFLAKE, x, y + 0.3, z, 0, 0.02, 0);
+		} else if (trail == Cosmetic.RUNES) {
+			client.particleManager.addParticle(ParticleTypes.ENCHANT, x, y + 1.0, z, (r.nextDouble() - 0.5) * 0.6, -0.6, (r.nextDouble() - 0.5) * 0.6);
 		}
 	}
 }

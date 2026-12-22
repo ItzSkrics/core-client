@@ -77,13 +77,14 @@ Logo files are in `brand/`. To change the logo, edit `brand/mark.py` (shape) or 
 - Mods players add to the `mods` folder themselves are never touched
 
 **In game**
-- **Cosmetics (11):**
-  - **Head:** Halo, Crown, Horns, Cat ears, Headband
-  - **Back:** Wings, Core cape, Backpack
-  - **Aura:** Orbiting shards
-  - **Trail:** Sparkle, Embers
+- **Cosmetics (35), all coloured from your skin:**
+  - **Head:** Halo, Crown, Horns, Cat ears, Headband, Top hat, Wizard hat, Beanie, Antlers, Bunny ears, Headphones, Cyber visor, Propeller cap
+  - **Back:** Wings, Core cape, Backpack, Dragon wings, Butterfly, Sword, Jetpack, Devil tail, Fox tail
+  - **Aura:** Orbit shards, Crystals, Gyro rings, Spirit orbs, Cube pet
+  - **Trail:** Sparkle, Embers, Flames, Hearts, Music notes, Snow, Soul fire, Enchant runes
 
-  You wear one per slot and pick them in **Right Shift → Cosmetics**. The launcher reads your skin and colours every cosmetic from it (main, second, accent and dark colours). Cosmetics only draw on your own player and skip all work when nothing is equipped.
+  Pick them in the **Wardrobe** (pause menu), which shows a live, spinnable preview.
+
 - **Emotes:** hold **B** for the emote wheel, point at an emote and let go. The emotes are Wave, Clap, Cheer, Dab, Facepalm, Point, Shrug and Dance (which loops). The camera swings round so you can see yourself, and moving ends the emote. On a server running the Core relay, other Core players see your emotes too; everywhere else, only you see them.
 - **Mod menu (Right Shift):** a sidebar with HUD, Gameplay, Emotes and Look categories, plus mod cards with descriptions and switches.
 - **Panorama main menu:** the rotating world sits behind the Core menu. You can turn it off under Look.

@@ -58,6 +58,17 @@ public class CosmeticsFeature extends FeatureRenderer<PlayerEntityRenderState, P
 				case HORNS -> draw(matrices, queue, light, false, Pieces::horns);
 				case EARS -> draw(matrices, queue, light, false, Pieces::ears);
 				case HEADBAND -> draw(matrices, queue, light, false, () -> Pieces.headband(t));
+				case TOP_HAT -> draw(matrices, queue, light, false, Pieces::topHat);
+				case WIZARD_HAT -> draw(matrices, queue, light, false, Pieces::wizardHat);
+				case BEANIE -> draw(matrices, queue, light, false, Pieces::beanie);
+				case ANTLERS -> draw(matrices, queue, light, false, Pieces::antlers);
+				case BUNNY_EARS -> draw(matrices, queue, light, false, Pieces::bunnyEars);
+				case HEADPHONES -> draw(matrices, queue, light, false, Pieces::headphones);
+				case VISOR -> {
+					draw(matrices, queue, light, false, Pieces::visorFrame);
+					draw(matrices, queue, FULL_BRIGHT, true, () -> Pieces.visorGlow(t));
+				}
+				case PROPELLER -> draw(matrices, queue, light, false, () -> Pieces.propellerCap(t));
 				default -> {}
 			}
 			matrices.pop();
@@ -72,12 +83,34 @@ public class CosmeticsFeature extends FeatureRenderer<PlayerEntityRenderState, P
 				case WINGS -> wings(matrices, queue, light, t, state.limbSwingAmplitude);
 				case CAPE -> cape(matrices, queue, light, t, state.limbSwingAmplitude, state.sneaking);
 				case BACKPACK -> draw(matrices, queue, light, false, Pieces::backpack);
+				case DRAGON_WINGS -> dragonWings(matrices, queue, light, t, state.limbSwingAmplitude);
+				case BUTTERFLY -> butterfly(matrices, queue, light, t);
+				case SWORD -> {
+					matrices.push();
+					matrices.translate(0f, 6f, 2.9f);
+					matrices.multiply(RotationAxis.POSITIVE_Z.rotation(0.78f));
+					draw(matrices, queue, light, false, Pieces::sword);
+					matrices.pop();
+				}
+				case JETPACK -> {
+					draw(matrices, queue, light, false, Pieces::jetpack);
+					draw(matrices, queue, FULL_BRIGHT, true, () -> Pieces.jetFlames(t));
+				}
+				case DEVIL_TAIL -> draw(matrices, queue, light, false, () -> Pieces.tail(t, false));
+				case FOX_TAIL -> draw(matrices, queue, light, false, () -> Pieces.tail(t, true));
 				default -> {}
 			}
 			matrices.pop();
 		}
 
-		if (aura == Cosmetic.ORBIT) orbit(matrices, queue, t);
+		if (aura != null) switch (aura) {
+			case ORBIT -> orbit(matrices, queue, t);
+			case CRYSTALS -> crystals(matrices, queue, t);
+			case GYRO -> gyro(matrices, queue, t);
+			case ORBS -> orbs(matrices, queue, t);
+			case PET -> pet(matrices, queue, light, t);
+			default -> {}
+		}
 	}
 
 	private static void drawMesh(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, String id) {
@@ -123,6 +156,78 @@ public class CosmeticsFeature extends FeatureRenderer<PlayerEntityRenderState, P
 		float swing = 0.08f + 0.75f * Math.min(1f, moving) + 0.035f * (float) Math.sin(t * 2f) + (sneaking ? 0.35f : 0f);
 		m.multiply(RotationAxis.POSITIVE_X.rotation(swing));
 		draw(m, q, light, false, Pieces::cape);
+		m.pop();
+	}
+
+	private static void dragonWings(MatrixStack m, OrderedRenderCommandQueue q, int light, float t, float moving) {
+		float beat = 0.35f * (float) Math.sin(t * (2.2f + moving * 4f));
+		for (int side = -1; side <= 1; side += 2) {
+			m.push();
+			m.translate(side * 1.4f, 2.0f, 2.3f);
+			m.multiply(RotationAxis.POSITIVE_Y.rotation(side * (0.55f + beat)));
+			m.multiply(RotationAxis.POSITIVE_Z.rotation(side * -0.35f));
+			m.scale(1.25f, 1.25f, 1.25f);
+			final int s = side;
+			draw(m, q, light, false, () -> Pieces.dragonWing(s));
+			m.pop();
+		}
+	}
+
+	private static void butterfly(MatrixStack m, OrderedRenderCommandQueue q, int light, float t) {
+		float flap = 0.45f + 0.4f * (float) Math.sin(t * 7f);
+		for (int side = -1; side <= 1; side += 2) {
+			m.push();
+			m.translate(side * 0.6f, 3.5f, 2.4f);
+			m.multiply(RotationAxis.POSITIVE_Y.rotation(side * flap));
+			final int s = side;
+			draw(m, q, light, false, () -> Pieces.butterflyWing(s));
+			m.pop();
+		}
+	}
+
+	private static void crystals(MatrixStack m, OrderedRenderCommandQueue q, float t) {
+		for (int k = 0; k < 4; k++) {
+			double a = t * 0.9 + k * (Math.PI / 2);
+			m.push();
+			m.translate((float) Math.cos(a) * 0.7f, 0.15f + k * 0.18f + (float) Math.sin(t * 1.6f + k * 1.7f) * 0.06f, (float) Math.sin(a) * 0.7f);
+			m.multiply(RotationAxis.POSITIVE_Y.rotation(t * 1.8f + k));
+			m.scale(1 / 16f, 1 / 16f, 1 / 16f);
+			draw(m, q, FULL_BRIGHT, true, Pieces::crystal);
+			m.pop();
+		}
+	}
+
+	private static void gyro(MatrixStack m, OrderedRenderCommandQueue q, float t) {
+		for (int k = 0; k < 2; k++) {
+			m.push();
+			m.translate(0f, 0.55f, 0f);
+			m.multiply(RotationAxis.POSITIVE_Y.rotation(t * (k == 0 ? 0.9f : -1.2f)));
+			m.multiply(RotationAxis.POSITIVE_X.rotation(k == 0 ? 0.35f : -0.5f));
+			m.scale(1 / 16f, 1 / 16f, 1 / 16f);
+			draw(m, q, FULL_BRIGHT, true, Pieces::gyroRing);
+			m.pop();
+		}
+	}
+
+	private static void orbs(MatrixStack m, OrderedRenderCommandQueue q, float t) {
+		for (int k = 0; k < 5; k++) {
+			double a = t * 1.3 + k * (Math.PI * 2 / 5);
+			float r = 0.55f + 0.12f * (float) Math.sin(t * 2 + k);
+			m.push();
+			m.translate((float) Math.cos(a) * r, 0.2f + 0.5f * (0.5f + 0.5f * (float) Math.sin(a * 2 + k)), (float) Math.sin(a) * r);
+			m.scale(1 / 16f, 1 / 16f, 1 / 16f);
+			draw(m, q, FULL_BRIGHT, true, Pieces::orb);
+			m.pop();
+		}
+	}
+
+	private static void pet(MatrixStack m, OrderedRenderCommandQueue q, int light, float t) {
+		m.push();
+		m.translate(-0.62f, -0.15f + (float) Math.sin(t * 2.2f) * 0.06f, 0.05f);  // beside your right shoulder
+		m.multiply(RotationAxis.POSITIVE_Y.rotation((float) Math.sin(t * 0.7f) * 0.4f));
+		m.multiply(RotationAxis.POSITIVE_Z.rotation((float) Math.sin(t * 1.3f) * 0.08f));
+		m.scale(1 / 16f, 1 / 16f, 1 / 16f);
+		draw(m, q, light, false, () -> Pieces.petCube(t));
 		m.pop();
 	}
 

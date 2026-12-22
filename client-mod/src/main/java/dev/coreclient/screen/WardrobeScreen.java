@@ -86,7 +86,7 @@ public class WardrobeScreen extends UiScreen {
 			cardItems.add(slot); // "None"
 			cardItems.addAll(Cosmetic.inSlot(slot));
 		}
-		int gx = px + stageW + 12, gy = py + 38, cw = 50, ch = 58, gap = 5;
+		int gx = px + stageW + 12, gy = py + 38, cw = 44, ch = 52, gap = 4;
 		int cols = Math.max(1, (pw - stageW - 22 + gap) / (cw + gap));
 		for (int i = 0; i < cardItems.size(); i++) {
 			cardRects.add(new int[]{gx + (i % cols) * (cw + gap), gy + (i / cols) * (ch + gap), cw, ch});
@@ -169,8 +169,8 @@ public class WardrobeScreen extends UiScreen {
 
 			// icon, tinted with your skin colours (accent when equipped)
 			int iconColor = equipped ? accent : Theme.mix(0xFFC9D0DC, 0xFFFFFFFF, hv[0]);
-			float isz = 26f + 3f * hv[0];
-			float ix = r[0] + (r[2] - isz) / 2f, iy = ry + 8 + (1f - hv[0]) * 1.5f;
+			float isz = 22f + 3f * hv[0];
+			float ix = r[0] + (r[2] - isz) / 2f, iy = ry + 7 + (1f - hv[0]) * 1.5f;
 			ctx.getMatrices().pushMatrix();
 			ctx.getMatrices().translate(ix, iy);
 			ctx.getMatrices().scale(isz / 64f, isz / 64f);
@@ -178,7 +178,7 @@ public class WardrobeScreen extends UiScreen {
 				ctx.drawTexture(RenderPipelines.GUI_TEXTURED, EMOTE_ICONS, 0, 0, e.ordinal() * 64, 0, 64, 64, Emote.ALL.size() * 64, 64, Theme.fade(iconColor, in));
 			} else {
 				int idx = item instanceof Cosmetic c ? c.ordinal() + 1 : 0;
-				ctx.drawTexture(RenderPipelines.GUI_TEXTURED, ICONS, 0, 0, idx * 64, 0, 64, 64, 12 * 64, 64, Theme.fade(iconColor, in));
+				ctx.drawTexture(RenderPipelines.GUI_TEXTURED, ICONS, 0, 0, idx * 64, 0, 64, 64, (Cosmetic.values().length + 1) * 64, 64, Theme.fade(iconColor, in));
 			}
 			ctx.getMatrices().popMatrix();
 

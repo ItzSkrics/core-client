@@ -160,4 +160,250 @@ final class Pieces {
 		Geo.quad(bx, by, -d, cx, cy, -d, cx, cy, d, bx, by, d, side);
 		Geo.quad(cx, cy, -d, ax, ay, -d, ax, ay, d, cx, cy, d, side);
 	}
+
+	// ================================================================ batch 2: head
+
+	static void topHat() {
+		int hat = Palette.dark(), band = Palette.accent();
+		Geo.box(-5.6f, -8.6f, -5.6f, 5.6f, -8.0f, 5.6f, hat);           // brim
+		Geo.box(-3.7f, -15.2f, -3.7f, 3.7f, -8.6f, 3.7f, hat);          // crown
+		Geo.box(-3.8f, -10.4f, -3.8f, 3.8f, -9.2f, 3.8f, band);         // band
+		Geo.box(-3.75f, -15.3f, -3.75f, 3.75f, -15.0f, 3.75f, Palette.shade(hat, 1.25f));
+	}
+
+	static void wizardHat() {
+		int hat = Palette.secondary(), star = Palette.accent();
+		Geo.box(-6.2f, -8.7f, -6.2f, 6.2f, -8.1f, 6.2f, hat);           // wide brim
+		float y = -8.7f, z = 0f;
+		for (int i = 0; i < 7; i++) {                                   // cone that bends back
+			float h = 4.4f - i * 0.6f;
+			Geo.box(-h, y - 1.9f, z - h, h, y, z + h, Palette.mix(hat, Palette.shade(hat, 0.75f), i / 7f));
+			y -= 1.9f;
+			z += 0.35f + i * 0.12f;
+		}
+		Geo.box(-0.5f, -10.6f, -4.45f, 0.5f, -9.6f, -4.25f, star);      // little stars
+		Geo.box(-2.3f, -13.4f, -3.4f, -1.5f, -12.6f, -3.2f, star);
+		Geo.box(1.4f, -15.4f, -2.2f, 2.0f, -14.8f, -2.0f, star);
+		Geo.box(-1.0f, -8.9f, -6.3f, 1.0f, -8.0f, -6.0f, star);
+	}
+
+	static void beanie() {
+		int knit = Palette.accent(), cuff = Palette.shade(Palette.accent(), 0.75f), pom = Palette.primary();
+		Geo.box(-4.45f, -8.9f, -4.45f, 4.45f, -5.9f, 4.45f, knit);
+		for (int i = -3; i <= 3; i += 2) Geo.box(i - 0.25f, -8.95f, -4.5f, i + 0.25f, -6.0f, -4.4f, Palette.shade(knit, 0.85f)); // ribs
+		Geo.box(-4.65f, -6.4f, -4.65f, 4.65f, -5.1f, 4.65f, cuff);
+		Geo.box(-1.3f, -11.2f, -1.3f, 1.3f, -8.9f, 1.3f, pom);
+	}
+
+	static void antlers() {
+		int bone = Palette.mix(Palette.secondary(), 0xFFE8DCC8, 0.6f);
+		for (int side = -1; side <= 1; side += 2) {
+			float x = side * 2.6f, y = -8f, z = 0.4f;
+			for (int i = 0; i < 6; i++) {                               // main beam
+				Geo.box(x - 0.5f, y - 1.6f, z - 0.5f, x + 0.5f, y, z + 0.5f, bone);
+				x += side * 0.75f; y -= 1.5f; z += 0.25f;
+				if (i == 2 || i == 4) {                                   // tines pointing forward/up
+					float tx = x, ty = y, tz = z;
+					for (int k = 0; k < 3; k++) {
+						Geo.box(tx - 0.4f, ty - 1.1f, tz - 0.4f, tx + 0.4f, ty, tz + 0.4f, bone);
+						ty -= 1f; tz -= 0.6f; tx -= side * 0.1f;
+					}
+				}
+			}
+		}
+	}
+
+	static void bunnyEars() {
+		int fur = Palette.primary(), inner = Palette.mix(Palette.accent(), 0xFFFFFFFF, 0.35f);
+		for (int side = -1; side <= 1; side += 2) {
+			float x = side * 2.2f;
+			for (int i = 0; i < 5; i++) {                               // ears lean out as they rise
+				float y0 = -8f - i * 1.7f, xo = x + side * i * 0.35f;
+				Geo.box(xo - 1.2f, y0 - 1.8f, -0.6f, xo + 1.2f, y0, 0.6f, fur);
+				if (i < 4) Geo.box(xo - 0.6f, y0 - 1.7f, -0.75f, xo + 0.6f, y0 - 0.1f, -0.6f, inner);
+			}
+		}
+	}
+
+	static void headphones() {
+		int band = Palette.dark(), cup = Palette.shade(Palette.dark(), 1.4f), ring = Palette.accent();
+		int seg = 12;
+		for (int i = 0; i < seg; i++) {                                 // arch over the head
+			double a0 = Math.PI * i / seg, a1 = Math.PI * (i + 1) / seg;
+			float x0 = (float) -Math.cos(a0) * 4.9f, y0 = -4.2f - (float) Math.sin(a0) * 5.0f;
+			float x1 = (float) -Math.cos(a1) * 4.9f, y1 = -4.2f - (float) Math.sin(a1) * 5.0f;
+			Geo.box(Math.min(x0, x1) - 0.35f, Math.min(y0, y1) - 0.35f, -0.9f, Math.max(x0, x1) + 0.35f, Math.max(y0, y1) + 0.35f, 0.9f, band);
+		}
+		for (int side = -1; side <= 1; side += 2) {
+			float x = side * 4.9f;
+			Geo.box(x - 0.9f, -6.0f, -2.0f, x + 0.9f, -1.8f, 2.0f, cup);
+			Geo.box(x + side * 0.85f, -5.2f, -1.3f, x + side * 1.05f, -2.6f, 1.3f, ring);
+		}
+	}
+
+	static void visorFrame() {
+		int frame = Palette.dark();
+		Geo.box(-4.6f, -5.7f, -4.7f, 4.6f, -5.3f, -4.0f, frame);
+		Geo.box(-4.6f, -3.5f, -4.7f, 4.6f, -3.1f, -4.0f, frame);
+		Geo.box(-4.7f, -5.7f, -4.7f, -4.3f, -3.1f, 1.0f, frame);
+		Geo.box(4.3f, -5.7f, -4.7f, 4.7f, -3.1f, 1.0f, frame);
+	}
+
+	static void visorGlow(float t) {
+		int glow = Palette.alpha(Palette.accent(), 0xD8);
+		Geo.box(-4.4f, -5.3f, -4.6f, 4.4f, -3.5f, -4.15f, glow);
+		float scan = ((t * 0.8f) % 1f) * 8.4f - 4.2f;                    // a bright line sweeping across
+		Geo.box(scan - 0.35f, -5.3f, -4.7f, scan + 0.35f, -3.5f, -4.6f, Palette.alpha(0xFFFFFFFF, 0xC0));
+	}
+
+	static void propellerCap(float t) {
+		int a = Palette.accent(), b = Palette.primary(), stem = Palette.dark();
+		Geo.box(-4.35f, -9.0f, -4.35f, 0f, -8.0f, 0f, a);               // four-colour cap
+		Geo.box(0f, -9.0f, 0f, 4.35f, -8.0f, 4.35f, a);
+		Geo.box(0f, -9.0f, -4.35f, 4.35f, -8.0f, 0f, b);
+		Geo.box(-4.35f, -9.0f, 0f, 0f, -8.0f, 4.35f, b);
+		Geo.box(-3.6f, -8.5f, -7.2f, 3.6f, -8.1f, -4.3f, a);            // peak
+		Geo.box(-0.35f, -10.8f, -0.35f, 0.35f, -9.0f, 0.35f, stem);
+		float ang = t * 14f;
+		for (int k = 0; k < 2; k++) {                                     // spinning blades
+			double r = ang + k * Math.PI;
+			float cx = (float) Math.cos(r), sz = (float) Math.sin(r);
+			float px = -sz * 0.9f, pz = cx * 0.9f;                         // blade width direction
+			Geo.quad2(px, -10.8f, pz, -px, -10.8f, -pz, cx * 5.2f - px, -11.0f, sz * 5.2f - pz, cx * 5.2f + px, -11.0f, sz * 5.2f + pz, k == 0 ? a : b);
+		}
+	}
+
+	// ================================================================ batch 2: back
+
+	/** Bat-style wing in its own space (spans along +x by side, hangs along +y). */
+	static void dragonWing(int side) {
+		int bone = Palette.dark(), skin = Palette.alpha(Palette.mix(Palette.secondary(), Palette.accent(), 0.35f), 0xE6);
+		int edge = Palette.alpha(Palette.accent(), 0xF0);
+		float sx = side;
+		float[][] tips = {{16f, -4f}, {17f, 6f}, {12.5f, 13f}, {6f, 15f}};   // finger tips
+		float hx = sx * 8f, hy = -5f;                                        // "hand" joint
+		Geo.box(Math.min(0, hx), -5.6f, -0.45f, Math.max(0, hx), -4.4f, 0.45f, bone);   // arm
+		float px = 0f, py = 2f;                                              // membrane starts at the back
+		for (float[] tip : tips) {
+			float tx = sx * tip[0], ty = tip[1];
+			// finger bone
+			Geo.quad2(hx, hy - 0.35f, 0.05f, hx, hy + 0.35f, 0.05f, tx, ty + 0.25f, 0.05f, tx, ty - 0.25f, 0.05f, bone);
+			// membrane between previous edge and this finger
+			Geo.quad2(hx, hy, 0f, px, py, 0f, (px + tx) * 0.5f, (py + ty) * 0.5f + 1.6f, 0f, tx, ty, 0f, skin);
+			px = tx; py = ty;
+		}
+		Geo.quad2(hx, hy, 0f, px, py, 0f, sx * 1.5f, 11f, 0f, 0f, 3f, 0f, skin);
+		Geo.box(hx - 0.7f, hy - 1.6f, -0.3f, hx + 0.7f, hy - 0.4f, 0.3f, edge);    // claw
+	}
+
+	/** Butterfly wing: a big upper lobe and a smaller lower one, made of triangle fans. */
+	static void butterflyWing(int side) {
+		int c1 = Palette.alpha(Palette.accent(), 0xE0), c2 = Palette.alpha(Palette.primary(), 0xE0), dot = Palette.alpha(0xFFFFFFFF, 0xE6);
+		float sx = side;
+		fan(sx, 0f, 0f, new float[][]{{0, -1}, {5, -8}, {11, -10}, {14, -6}, {12, 0}, {4, 1}}, c1, c2);
+		fan(sx, 0f, 1f, new float[][]{{0, 1}, {4, 2}, {9, 5}, {8, 10}, {3, 9}, {0, 4}}, c2, c1);
+		Geo.box(sx * 9f - 0.9f, -6.5f, 0.06f, sx * 9f + 0.9f, -4.7f, 0.12f, dot);
+		Geo.box(sx * 5f - 0.6f, 5.2f, 0.06f, sx * 5f + 0.6f, 6.4f, 0.12f, dot);
+	}
+
+	private static void fan(float sx, float cx, float cy, float[][] pts, int inner, int outer) {
+		for (int i = 0; i + 1 < pts.length; i++) {
+			float ax = sx * pts[i][0], ay = cy + pts[i][1], bx = sx * pts[i + 1][0], by = cy + pts[i + 1][1];
+			Geo.quad2(cx, cy, 0f, cx, cy, 0f, ax, ay, 0f, bx, by, 0f, Palette.mix(inner, outer, i / (float) pts.length));
+		}
+	}
+
+	/** Sword in its own space: blade points up (-y), handle down. */
+	static void sword() {
+		int blade = Palette.mix(Palette.primary(), 0xFFE8EEF7, 0.65f), edge = Palette.accent(), grip = Palette.dark(), guard = Palette.secondary();
+		Geo.box(-0.8f, -12f, -0.25f, 0.8f, 3f, 0.25f, blade);
+		Geo.box(-0.25f, -12f, -0.32f, 0.25f, 3f, 0.32f, Palette.shade(blade, 0.8f));   // fuller
+		Geo.spike(0f, -12f, 0f, 0.8f, 2.2f, 0f, 0f, blade, blade);                     // tip
+		Geo.box(-0.95f, -12f, -0.3f, -0.8f, 3f, 0.3f, edge);
+		Geo.box(0.8f, -12f, -0.3f, 0.95f, 3f, 0.3f, edge);
+		Geo.box(-3.2f, 3f, -0.7f, 3.2f, 4.2f, 0.7f, guard);
+		Geo.box(-0.55f, 4.2f, -0.55f, 0.55f, 8.6f, 0.55f, grip);
+		Geo.box(-0.9f, 8.6f, -0.9f, 0.9f, 10.2f, 0.9f, edge);                         // pommel
+	}
+
+	static void jetpack() {
+		int tank = Palette.secondary(), body = Palette.dark(), trim = Palette.accent();
+		Geo.box(-2.0f, 1.0f, 2.0f, 2.0f, 9.0f, 4.2f, body);
+		for (int side = -1; side <= 1; side += 2) {
+			float x = side * 2.6f;
+			Geo.box(x - 1.6f, 0.4f, 2.2f, x + 1.6f, 10.0f, 5.4f, tank);
+			Geo.box(x - 1.7f, 0.0f, 2.1f, x + 1.7f, 1.0f, 5.5f, trim);
+			Geo.box(x - 1.1f, 10.0f, 2.7f, x + 1.1f, 11.4f, 4.9f, Palette.shade(body, 1.3f));   // nozzle
+		}
+		Geo.box(-0.8f, 3.0f, 4.15f, 0.8f, 4.4f, 4.5f, trim);
+	}
+
+	static void jetFlames(float t) {
+		for (int side = -1; side <= 1; side += 2) {
+			float x = side * 2.6f;
+			float len = 3.2f + 1.3f * (float) Math.sin(t * 31f + side) + 0.6f * (float) Math.sin(t * 53f);
+			int outer = Palette.alpha(Palette.accent(), 0xB0), core = Palette.alpha(0xFFFFF2D0, 0xE6);
+			Geo.spike(x, 11.4f, 3.8f, 1.0f, -len, 0f, 0f, outer, outer);
+			Geo.spike(x, 11.4f, 3.8f, 0.5f, -len * 0.6f, 0f, 0f, core, core);
+		}
+	}
+
+	/** Tail growing from the lower back, swaying. fluffy = fox, otherwise devil with a spade tip. */
+	static void tail(float t, boolean fluffy) {
+		int base = fluffy ? Palette.primary() : Palette.dark(), tip = fluffy ? 0xFFF4F1EA : Palette.accent();
+		float x = 0f, y = 10.5f, z = 2.2f;
+		int n = fluffy ? 7 : 9;
+		for (int i = 0; i < n; i++) {
+			float f = i / (float) (n - 1);
+			float s = fluffy ? 1.1f + (float) Math.sin(f * Math.PI) * 1.4f : 0.6f - f * 0.25f;
+			int col = fluffy && f > 0.75f ? tip : Palette.mix(base, fluffy ? base : tip, fluffy ? 0f : f * 0.5f);
+			Geo.box(x - s, y - s, z - s, x + s, y + s, z + s, col);
+			float sway = (float) Math.sin(t * 2.4f - f * 2.2f) * (0.25f + f * 0.9f);
+			x += sway;
+			y += fluffy ? 0.6f - f * 1.9f : 0.9f - f * 2.6f;
+			z += fluffy ? 1.2f : 1.0f;
+		}
+		if (!fluffy) Geo.spike(x, y, z, 1.3f, -2.4f, 0f, 0.4f, tip, tip);  // spade pointing down
+	}
+
+	// ================================================================ batch 2: aura (pixels, centred on the item)
+
+	static void crystal() {
+		int c = Palette.alpha(Palette.mix(Palette.accent(), 0xFFFFFFFF, 0.15f), 0xDA), d = Palette.alpha(Palette.shade(Palette.accent(), 0.7f), 0xDA);
+		float w = 1.1f, h = 2.6f;
+		float[][] ring = {{w, 0}, {0, w}, {-w, 0}, {0, -w}};
+		for (int i = 0; i < 4; i++) {
+			float[] a = ring[i], b = ring[(i + 1) % 4];
+			Geo.quad(0, -h, 0, 0, -h, 0, b[0], 0, b[1], a[0], 0, a[1], i % 2 == 0 ? c : d);
+			Geo.quad(0, h, 0, 0, h, 0, a[0], 0, a[1], b[0], 0, b[1], i % 2 == 0 ? d : c);
+		}
+	}
+
+	static void gyroRing() {
+		int c = Palette.alpha(Palette.accent(), 0xD0);
+		int seg = 36;
+		float r = 13f, w = 0.45f;
+		for (int i = 0; i < seg; i++) {
+			double a0 = i * Math.PI * 2 / seg, a1 = (i + 1) * Math.PI * 2 / seg;
+			float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+			Geo.quad2(c0 * r, -w, s0 * r, c1 * r, -w, s1 * r, c1 * r, w, s1 * r, c0 * r, w, s0 * r, c);
+		}
+	}
+
+	static void orb() {
+		int core = Palette.alpha(0xFFFFFFFF, 0xF0), glow = Palette.alpha(Palette.accent(), 0x70);
+		Geo.box(-0.7f, -0.7f, -0.7f, 0.7f, 0.7f, 0.7f, core);
+		Geo.box(-1.4f, -1.4f, -1.4f, 1.4f, 1.4f, 1.4f, glow);
+	}
+
+	/** A small floating cube buddy with eyes. */
+	static void petCube(float t) {
+		int body = Palette.accent(), eye = Palette.dark(), shine = Palette.alpha(0xFFFFFFFF, 0xB0);
+		Geo.box(-2.6f, -2.6f, -2.6f, 2.6f, 2.6f, 2.6f, body);
+		boolean blink = (t % 4f) < 0.12f;
+		float eh = blink ? 0.2f : 1.2f;
+		Geo.box(-1.6f, -0.9f - eh / 2, -2.75f, -0.6f, -0.9f + eh / 2, -2.6f, eye);
+		Geo.box(0.6f, -0.9f - eh / 2, -2.75f, 1.6f, -0.9f + eh / 2, -2.6f, eye);
+		Geo.box(-2.2f, -2.75f, -2.2f, -1.2f, -2.6f, -1.2f, shine);
+	}
 }
