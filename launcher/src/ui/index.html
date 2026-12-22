@@ -23,20 +23,30 @@
     </div>
   </div>
 
+  <!-- Ambient glow in the theme color, drifting slowly behind everything -->
+  <div class="aurora" aria-hidden="true"><span></span><span></span></div>
+
+  <nav class="sidebar" aria-label="Main">
+    <svg class="mark side-mark" viewBox="0 -11.5 100 100" aria-label="Core"><g class="shard shard-r" data-q="r"><g clip-path="url(#w-r)"><path d="M50.00 4.00 L89.84 73.00 L10.16 73.00Z M50.00 21.00 L75.11 64.50 L24.89 64.50Z" fill-rule="evenodd" fill="url(#g-r)" stroke="url(#g-r)" stroke-width="3" stroke-linejoin="round" mask="url(#gap)"/></g></g><g class="shard shard-b" data-q="b"><g clip-path="url(#w-b)"><path d="M50.00 4.00 L89.84 73.00 L10.16 73.00Z M50.00 21.00 L75.11 64.50 L24.89 64.50Z" fill-rule="evenodd" fill="url(#g-b)" stroke="url(#g-b)" stroke-width="3" stroke-linejoin="round" mask="url(#gap)"/></g></g><g class="shard shard-l" data-q="l"><g clip-path="url(#w-l)"><path d="M50.00 4.00 L89.84 73.00 L10.16 73.00Z M50.00 21.00 L75.11 64.50 L24.89 64.50Z" fill-rule="evenodd" fill="url(#g-l)" stroke="url(#g-l)" stroke-width="3" stroke-linejoin="round" mask="url(#gap)"/></g></g><path class="core" d="M50.00 36.00 L62.12 57.00 L37.88 57.00Z" /></svg>
+    <div class="nav">
+      <button class="nav-item active" id="nav-home" data-page="home" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5" /><path d="M6.5 9.5V19h11V9.5" /><path d="M10.5 19v-4.5h3V19" /></svg><span>Home</span></button>
+      <button class="nav-item" id="nav-mods" data-page="mods"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><path d="M16.5 13.5v6M13.5 16.5h6" /></svg><span>Mods</span></button>
+      <button class="nav-item" id="nav-settings" data-page="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg><span>Settings</span></button>
+    </div>
+    <div class="account" id="account" hidden>
+      <button class="account-chip" id="account-chip" aria-haspopup="menu" aria-label="Account">
+        <img id="avatar" alt="" />
+      </button>
+      <div class="menu" id="account-menu" role="menu" hidden>
+        <p class="menu-name" id="account-name"></p>
+        <button id="btn-logout" role="menuitem">Sign out</button>
+      </div>
+    </div>
+  </nav>
+
   <header class="titlebar">
-    <svg class="mark mark-small" viewBox="0 -11.5 100 100" aria-label="Core"><g class="shard shard-r" data-q="r"><g clip-path="url(#w-r)"><path d="M50.00 4.00 L89.84 73.00 L10.16 73.00Z M50.00 21.00 L75.11 64.50 L24.89 64.50Z" fill-rule="evenodd" fill="url(#g-r)" stroke="url(#g-r)" stroke-width="3" stroke-linejoin="round" mask="url(#gap)"/></g></g><g class="shard shard-b" data-q="b"><g clip-path="url(#w-b)"><path d="M50.00 4.00 L89.84 73.00 L10.16 73.00Z M50.00 21.00 L75.11 64.50 L24.89 64.50Z" fill-rule="evenodd" fill="url(#g-b)" stroke="url(#g-b)" stroke-width="3" stroke-linejoin="round" mask="url(#gap)"/></g></g><g class="shard shard-l" data-q="l"><g clip-path="url(#w-l)"><path d="M50.00 4.00 L89.84 73.00 L10.16 73.00Z M50.00 21.00 L75.11 64.50 L24.89 64.50Z" fill-rule="evenodd" fill="url(#g-l)" stroke="url(#g-l)" stroke-width="3" stroke-linejoin="round" mask="url(#gap)"/></g></g><path class="core" d="M50.00 36.00 L62.12 57.00 L37.88 57.00Z" /></svg>
     <div class="titlebar-right">
       <button class="update-chip" id="update-chip" hidden><span class="pulse"></span><span id="update-text">Update ready · Restart</span></button>
-      <div class="account" id="account" hidden>
-        <button class="account-chip" id="account-chip" aria-haspopup="menu">
-          <img id="avatar" alt="" />
-          <span id="account-name"></span>
-          <svg viewBox="0 0 10 10" class="chev"><path d="M2 4l3 3 3-3" /></svg>
-        </button>
-        <div class="menu" id="account-menu" role="menu" hidden>
-          <button id="btn-logout" role="menuitem">Sign out</button>
-        </div>
-      </div>
       <div class="win-controls">
         <button id="btn-min" aria-label="Minimize"><svg viewBox="0 0 10 10"><path d="M1.5 5h7" /></svg></button>
         <button id="btn-close" class="close" aria-label="Close"><svg viewBox="0 0 10 10"><path d="M2 2l6 6M8 2l-6 6" /></svg></button>
@@ -45,44 +55,94 @@
   </header>
 
   <main>
-    <section class="hero">
-      <div class="lockup in" aria-label="Core">
-        <svg class="mark lockup-mark" viewBox="0 -11.5 100 100"><g class="shard shard-r" data-q="r"><g clip-path="url(#w-r)"><path d="M50.00 4.00 L89.84 73.00 L10.16 73.00Z M50.00 21.00 L75.11 64.50 L24.89 64.50Z" fill-rule="evenodd" fill="url(#g-r)" stroke="url(#g-r)" stroke-width="3" stroke-linejoin="round" mask="url(#gap)"/></g></g><g class="shard shard-b" data-q="b"><g clip-path="url(#w-b)"><path d="M50.00 4.00 L89.84 73.00 L10.16 73.00Z M50.00 21.00 L75.11 64.50 L24.89 64.50Z" fill-rule="evenodd" fill="url(#g-b)" stroke="url(#g-b)" stroke-width="3" stroke-linejoin="round" mask="url(#gap)"/></g></g><g class="shard shard-l" data-q="l"><g clip-path="url(#w-l)"><path d="M50.00 4.00 L89.84 73.00 L10.16 73.00Z M50.00 21.00 L75.11 64.50 L24.89 64.50Z" fill-rule="evenodd" fill="url(#g-l)" stroke="url(#g-l)" stroke-width="3" stroke-linejoin="round" mask="url(#gap)"/></g></g><path class="core" d="M50.00 36.00 L62.12 57.00 L37.88 57.00Z" /></svg>
-        <svg class="lockup-word" viewBox="52 -44 6445 1578"><path d="M774 1514C1110 1514 1366 1306 1416 981H1148C1106 1170 966 1277 776 1277C502 1277 338 1066 338 746C338 424 503 213 776 213C967 213 1107 321 1147 511H1416C1366 185 1110 -24 774 -24C363 -24 72 278 72 746C72 1211 363 1514 774 1514ZM2577.6800000000003 1514C2976.6800000000003 1514 3271.6800000000003 1211 3271.6800000000003 746C3271.6800000000003 279 2976.6800000000003 -24 2577.6800000000003 -24C2178.6800000000003 -24 1883.68 279 1883.68 746C1883.68 1210 2178.6800000000003 1514 2577.6800000000003 1514ZM2577.6800000000003 1277C2333.6800000000003 1277 2149.6800000000003 1086 2149.6800000000003 746C2149.6800000000003 405 2333.6800000000003 213 2577.6800000000003 213C2820.6800000000003 213 3004.6800000000003 405 3004.6800000000003 746C3004.6800000000003 1086 2820.6800000000003 1277 2577.6800000000003 1277ZM3795.36 1490H4059.36V948H4359.360000000001C4362.360000000001 948 4364.360000000001 948 4366.360000000001 948L4646.360000000001 1490H4937.360000000001L4626.360000000001 900C4803.360000000001 828 4909.360000000001 679 4909.360000000001 476C4909.360000000001 184 4704.360000000001 0 4376.360000000001 0H3795.36ZM4059.36 730V224H4361.360000000001C4539.360000000001 224 4649.360000000001 321 4649.360000000001 476C4649.360000000001 632 4539.360000000001 730 4363.360000000001 730ZM5442.04 1490H6477.04V1261H5706.04V846H6419.04V621H5706.04V229H6477.04V0H5442.04Z" /></svg>
+    <!-- HOME -->
+    <section class="page active" id="page-home">
+      <div class="hero">
+        <div class="lockup in" aria-label="Core">
+          <svg class="mark lockup-mark" viewBox="0 -11.5 100 100"><g class="shard shard-r" data-q="r"><g clip-path="url(#w-r)"><path d="M50.00 4.00 L89.84 73.00 L10.16 73.00Z M50.00 21.00 L75.11 64.50 L24.89 64.50Z" fill-rule="evenodd" fill="url(#g-r)" stroke="url(#g-r)" stroke-width="3" stroke-linejoin="round" mask="url(#gap)"/></g></g><g class="shard shard-b" data-q="b"><g clip-path="url(#w-b)"><path d="M50.00 4.00 L89.84 73.00 L10.16 73.00Z M50.00 21.00 L75.11 64.50 L24.89 64.50Z" fill-rule="evenodd" fill="url(#g-b)" stroke="url(#g-b)" stroke-width="3" stroke-linejoin="round" mask="url(#gap)"/></g></g><g class="shard shard-l" data-q="l"><g clip-path="url(#w-l)"><path d="M50.00 4.00 L89.84 73.00 L10.16 73.00Z M50.00 21.00 L75.11 64.50 L24.89 64.50Z" fill-rule="evenodd" fill="url(#g-l)" stroke="url(#g-l)" stroke-width="3" stroke-linejoin="round" mask="url(#gap)"/></g></g><path class="core" d="M50.00 36.00 L62.12 57.00 L37.88 57.00Z" /></svg>
+          <svg class="lockup-word" viewBox="52 -44 6445 1578"><path d="M774 1514C1110 1514 1366 1306 1416 981H1148C1106 1170 966 1277 776 1277C502 1277 338 1066 338 746C338 424 503 213 776 213C967 213 1107 321 1147 511H1416C1366 185 1110 -24 774 -24C363 -24 72 278 72 746C72 1211 363 1514 774 1514ZM2577.6800000000003 1514C2976.6800000000003 1514 3271.6800000000003 1211 3271.6800000000003 746C3271.6800000000003 279 2976.6800000000003 -24 2577.6800000000003 -24C2178.6800000000003 -24 1883.68 279 1883.68 746C1883.68 1210 2178.6800000000003 1514 2577.6800000000003 1514ZM2577.6800000000003 1277C2333.6800000000003 1277 2149.6800000000003 1086 2149.6800000000003 746C2149.6800000000003 405 2333.6800000000003 213 2577.6800000000003 213C2820.6800000000003 213 3004.6800000000003 405 3004.6800000000003 746C3004.6800000000003 1086 2820.6800000000003 1277 2577.6800000000003 1277ZM3795.36 1490H4059.36V948H4359.360000000001C4362.360000000001 948 4364.360000000001 948 4366.360000000001 948L4646.360000000001 1490H4937.360000000001L4626.360000000001 900C4803.360000000001 828 4909.360000000001 679 4909.360000000001 476C4909.360000000001 184 4704.360000000001 0 4376.360000000001 0H3795.36ZM4059.36 730V224H4361.360000000001C4539.360000000001 224 4649.360000000001 321 4649.360000000001 476C4649.360000000001 632 4539.360000000001 730 4363.360000000001 730ZM5442.04 1490H6477.04V1261H5706.04V846H6419.04V621H5706.04V229H6477.04V0H5442.04Z" /></svg>
+        </div>
+        <p class="tagline in">Fabric <span id="mc-version">1.21.11</span> · Clean PvP client</p>
+        <div class="actions in">
+          <button id="btn-play" class="play" disabled>
+            <span class="play-fill" id="play-fill"></span>
+            <svg class="mark loader" viewBox="0 -11.5 100 100" aria-hidden="true"><g class="shard shard-r" data-q="r"><g clip-path="url(#w-r)"><path d="M50.00 4.00 L89.84 73.00 L10.16 73.00Z M50.00 21.00 L75.11 64.50 L24.89 64.50Z" fill-rule="evenodd" fill="url(#g-r)" stroke="url(#g-r)" stroke-width="3" stroke-linejoin="round" mask="url(#gap)"/></g></g><g class="shard shard-b" data-q="b"><g clip-path="url(#w-b)"><path d="M50.00 4.00 L89.84 73.00 L10.16 73.00Z M50.00 21.00 L75.11 64.50 L24.89 64.50Z" fill-rule="evenodd" fill="url(#g-b)" stroke="url(#g-b)" stroke-width="3" stroke-linejoin="round" mask="url(#gap)"/></g></g><g class="shard shard-l" data-q="l"><g clip-path="url(#w-l)"><path d="M50.00 4.00 L89.84 73.00 L10.16 73.00Z M50.00 21.00 L75.11 64.50 L24.89 64.50Z" fill-rule="evenodd" fill="url(#g-l)" stroke="url(#g-l)" stroke-width="3" stroke-linejoin="round" mask="url(#gap)"/></g></g><path class="core" d="M50.00 36.00 L62.12 57.00 L37.88 57.00Z" /></svg>
+            <span class="play-label" id="play-label">Loading</span>
+          </button>
+        </div>
+        <p class="status in" id="status">&nbsp;</p>
       </div>
 
-      <p class="tagline in">Fabric <span id="mc-version">1.21.11</span> · Clean PvP client</p>
-
-      <div class="actions in">
-        <button id="btn-play" class="play" disabled>
-          <span class="play-fill" id="play-fill"></span>
-          <svg class="mark loader" viewBox="0 -11.5 100 100" aria-hidden="true"><g class="shard shard-r" data-q="r"><g clip-path="url(#w-r)"><path d="M50.00 4.00 L89.84 73.00 L10.16 73.00Z M50.00 21.00 L75.11 64.50 L24.89 64.50Z" fill-rule="evenodd" fill="url(#g-r)" stroke="url(#g-r)" stroke-width="3" stroke-linejoin="round" mask="url(#gap)"/></g></g><g class="shard shard-b" data-q="b"><g clip-path="url(#w-b)"><path d="M50.00 4.00 L89.84 73.00 L10.16 73.00Z M50.00 21.00 L75.11 64.50 L24.89 64.50Z" fill-rule="evenodd" fill="url(#g-b)" stroke="url(#g-b)" stroke-width="3" stroke-linejoin="round" mask="url(#gap)"/></g></g><g class="shard shard-l" data-q="l"><g clip-path="url(#w-l)"><path d="M50.00 4.00 L89.84 73.00 L10.16 73.00Z M50.00 21.00 L75.11 64.50 L24.89 64.50Z" fill-rule="evenodd" fill="url(#g-l)" stroke="url(#g-l)" stroke-width="3" stroke-linejoin="round" mask="url(#gap)"/></g></g><path class="core" d="M50.00 36.00 L62.12 57.00 L37.88 57.00Z" /></svg>
-          <span class="play-label" id="play-label">Loading</span>
-        </button>
-        <button id="btn-mods" class="icon-btn" aria-label="Mods" title="Mods">
-          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><path d="M16.5 13.5v6M13.5 16.5h6" /></svg>
-        </button>
-        <button id="btn-settings" class="icon-btn" aria-label="Settings" title="Settings">
-          <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
-        </button>
-      </div>
-      <p class="status in" id="status">&nbsp;</p>
+      <aside class="side-cards in">
+        <div class="card">
+          <p class="card-title">In game</p>
+          <ul class="keys">
+            <li><kbd>B</kbd><span>Emote wheel <small>hold, point, release</small></span></li>
+            <li><kbd>R Shift</kbd><span>Core menu <small>mods, HUD, emotes</small></span></li>
+            <li><kbd>C</kbd><span>Zoom <small>hold</small></span></li>
+          </ul>
+        </div>
+        <div class="card new">
+          <p class="card-title">New</p>
+          <p class="new-title">Emotes</p>
+          <p class="muted">Wave, clap, dab, dance and more. Hold <kbd>B</kbd> in game.</p>
+        </div>
+      </aside>
     </section>
-  </main>
 
-
-  <div class="drawer" id="console" hidden>
-    <div class="drawer-head"><span>Console</span><button id="btn-console-close" class="link">Close</button></div>
-    <pre id="log"></pre>
-  </div>
-
-  <div class="modal" id="settings" hidden>
-    <div class="modal-card" role="dialog" aria-labelledby="settings-title">
-      <div class="modal-head">
-        <h2 id="settings-title">Settings</h2>
-        <button class="link" id="btn-settings-close">Done</button>
+    <!-- MODS -->
+    <section class="page" id="page-mods">
+      <div class="page-head">
+        <h1 id="mods-title">Mods</h1>
+        <div class="tabs" role="tablist">
+          <button class="tab active" role="tab" id="tab-browse" aria-selected="true">Browse</button>
+          <button class="tab" role="tab" id="tab-installed" aria-selected="false">Installed <span class="count" id="installed-count"></span></button>
+        </div>
       </div>
+      <div class="mods-body">
+      <section id="pane-browse" class="pane">
+        <div class="search-row">
+          <div class="search">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" /></svg>
+            <input type="text" id="mod-search" placeholder="Search Modrinth for Fabric 1.21.11 mods" spellcheck="false" />
+          </div>
+          <select id="mod-sort" aria-label="Sort by">
+            <option value="relevance">Relevance</option>
+            <option value="downloads">Downloads</option>
+            <option value="follows">Popular</option>
+            <option value="newest">Newest</option>
+            <option value="updated">Updated</option>
+          </select>
+        </div>
+        <div class="chips" id="mod-cats">
+          <button class="chip active" data-cat="">All</button>
+          <button class="chip" data-cat="optimization">Performance</button>
+          <button class="chip" data-cat="utility">Utility</button>
+          <button class="chip" data-cat="decoration">Visual</button>
+          <button class="chip" data-cat="social">Social</button>
+          <button class="chip" data-cat="library">Libraries</button>
+        </div>
+        <div class="mod-list" id="results"></div>
+        <button class="btn more" id="btn-more" hidden>Load more</button>
+      </section>
 
+      <section id="pane-installed" class="pane" hidden>
+        <div class="installed-head">
+          <span class="muted" id="installed-note"></span>
+          <div class="installed-actions">
+            <button class="btn" id="btn-mods-update">Check for updates</button>
+            <button class="btn" id="btn-mods-folder">Open mods folder</button>
+          </div>
+        </div>
+        <div class="mod-list" id="installed"></div>
+      </section>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="page" id="page-settings">
+      <div class="page-head"><h1>Settings</h1></div>
+      <div class="settings-body">
       <div class="field">
         <p class="field-title">Theme <span class="theme-name" id="theme-name"></span></p>
         <div class="swatches" id="swatches" role="radiogroup" aria-label="Theme"></div>
@@ -131,57 +191,13 @@
         <button class="btn" id="btn-console">Console</button>
         <span class="muted foot-version" id="app-version"></span>
       </div>
-    </div>
-  </div>
-
-  <div class="modal" id="mods" hidden>
-    <div class="modal-card mods-card" role="dialog" aria-labelledby="mods-title">
-      <div class="modal-head">
-        <div class="tabs" role="tablist">
-          <h2 id="mods-title" class="sr-only">Mods</h2>
-          <button class="tab active" role="tab" id="tab-browse" aria-selected="true">Browse</button>
-          <button class="tab" role="tab" id="tab-installed" aria-selected="false">Installed <span class="count" id="installed-count"></span></button>
-        </div>
-        <button class="link" id="btn-mods-close">Done</button>
       </div>
+    </section>
+  </main>
 
-      <section id="pane-browse" class="pane">
-        <div class="search-row">
-          <div class="search">
-            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" /></svg>
-            <input type="text" id="mod-search" placeholder="Search Modrinth for Fabric 1.21.11 mods" spellcheck="false" />
-          </div>
-          <select id="mod-sort" aria-label="Sort by">
-            <option value="relevance">Relevance</option>
-            <option value="downloads">Downloads</option>
-            <option value="follows">Popular</option>
-            <option value="newest">Newest</option>
-            <option value="updated">Updated</option>
-          </select>
-        </div>
-        <div class="chips" id="mod-cats">
-          <button class="chip active" data-cat="">All</button>
-          <button class="chip" data-cat="optimization">Performance</button>
-          <button class="chip" data-cat="utility">Utility</button>
-          <button class="chip" data-cat="decoration">Visual</button>
-          <button class="chip" data-cat="social">Social</button>
-          <button class="chip" data-cat="library">Libraries</button>
-        </div>
-        <div class="mod-list" id="results"></div>
-        <button class="btn more" id="btn-more" hidden>Load more</button>
-      </section>
-
-      <section id="pane-installed" class="pane" hidden>
-        <div class="installed-head">
-          <span class="muted" id="installed-note"></span>
-          <div class="installed-actions">
-            <button class="btn" id="btn-mods-update">Check for updates</button>
-            <button class="btn" id="btn-mods-folder">Open mods folder</button>
-          </div>
-        </div>
-        <div class="mod-list" id="installed"></div>
-      </section>
-    </div>
+  <div class="drawer" id="console" hidden>
+    <div class="drawer-head"><span>Console</span><button id="btn-console-close" class="link">Close</button></div>
+    <pre id="log"></pre>
   </div>
 
   <div class="toast" id="toast" role="status" hidden></div>

@@ -175,17 +175,29 @@ function buildSwatches() {
 // ---------- events ----------
 $('btn-min').onclick = () => api.window('minimize');
 $('btn-close').onclick = () => api.window('close');
-$('btn-settings').onclick = () => ($('settings').hidden = false);
-$('btn-settings-close').onclick = () => ($('settings').hidden = true);
-$('settings').addEventListener('mousedown', (e) => { if (e.target.id === 'settings') $('settings').hidden = true; });
+// ---------- pages (sidebar) ----------
+let modsOpened = false;
+function showPage(name) {
+  document.querySelectorAll('.page').forEach((p) => p.classList.toggle('active', p.id === `page-${name}`));
+  document.querySelectorAll('.nav-item').forEach((b) => {
+    const on = b.dataset.page === name;
+    b.classList.toggle('active', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  if (name === 'mods') {
+    if (!modsOpened) { modsOpened = true; runSearch(); refreshInstalled(); }
+    setTimeout(() => $('mod-search').focus(), 60);
+  }
+}
+document.querySelectorAll('.nav-item').forEach((b) => (b.onclick = () => showPage(b.dataset.page)));
 $('btn-folder').onclick = () => api.openFolder();
-$('btn-console').onclick = () => { $('settings').hidden = true; $('console').hidden = false; };
+$('btn-console').onclick = () => { $('console').hidden = false; };
 $('btn-console-close').onclick = () => ($('console').hidden = true);
 
 $('account-chip').onclick = (e) => { e.stopPropagation(); $('account-menu').hidden = !$('account-menu').hidden; };
 document.addEventListener('click', () => ($('account-menu').hidden = true));
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { $('mods').hidden = true; $('settings').hidden = true; $('console').hidden = true; $('account-menu').hidden = true; }
+  if (e.key === 'Escape') { $('console').hidden = true; $('account-menu').hidden = true; }
 });
 
 $('btn-logout').onclick = async () => { await api.logout(); account = null; renderAccount(); };
@@ -377,14 +389,6 @@ function showTab(name) {
   if (!browse) refreshInstalled();
 }
 
-let modsOpened = false;
-$('btn-mods').onclick = () => {
-  $('mods').hidden = false;
-  if (!modsOpened) { modsOpened = true; runSearch(); refreshInstalled(); }
-  setTimeout(() => $('mod-search').focus(), 50);
-};
-$('btn-mods-close').onclick = () => ($('mods').hidden = true);
-$('mods').addEventListener('mousedown', (e) => { if (e.target.id === 'mods') $('mods').hidden = true; });
 $('tab-browse').onclick = () => showTab('browse');
 $('tab-installed').onclick = () => showTab('installed');
 $('mod-search').oninput = (e) => {

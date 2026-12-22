@@ -67,6 +67,7 @@ Logo files are in `brand/`. To change the logo, edit `brand/mark.py` (shape) or 
 ## What players get
 
 **Launcher**
+- **Layout like Lunar and Dawn:** a slim sidebar (Home, Mods, Settings, account) with full pages instead of pop-ups, a slowly drifting glow in your theme colour, and an "In game" card listing the controls.
 - **Mods page (Modrinth):** search every Fabric 1.21.11 mod and filter by category or sort order. Installing pulls in required dependencies automatically. You can switch mods on and off or remove them, and mods you drop into the folder yourself show up too. Modrinth mods update when you press Play, or when you click "Check for updates".
 - **Themes:** Cyan, Violet, Rose, Mint, Amber and Ice. The theme recolours the whole launcher, including the logo intro, the glow and the loading animation. By default the game's accent colour follows the launcher theme; you can turn that off in Settings.
 - Sign in with Microsoft (the session is saved, encrypted)
@@ -76,6 +77,9 @@ Logo files are in `brand/`. To change the logo, edit `brand/mark.py` (shape) or 
 - Mods players add to the `mods` folder themselves are never touched
 
 **In game**
+- **Emotes:** hold **B** for the emote wheel, point at an emote and let go. The emotes are Wave, Clap, Cheer, Dab, Facepalm, Point, Shrug and Dance (which loops). The camera swings round so you can see yourself, and moving ends the emote. On a server running the Core relay, other Core players see your emotes too; everywhere else, only you see them.
+- **Mod menu (Right Shift):** a sidebar with HUD, Gameplay, Emotes and Look categories, plus mod cards with descriptions and switches.
+- **Panorama main menu:** the rotating world sits behind the Core menu. You can turn it off under Look.
 - Custom main menu with the animated logo intro
 - HUD: FPS, CPS, ping, coordinates, direction, armor and durability, server IP, clock, sprint status
 - Keystrokes: WASD, LMB/RMB with CPS, and space, with smooth press fades
