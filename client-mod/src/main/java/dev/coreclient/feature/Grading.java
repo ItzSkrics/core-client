@@ -2,6 +2,7 @@ package dev.coreclient.feature;
 
 import dev.coreclient.CoreClient;
 import dev.coreclient.config.CoreConfig;
+import dev.coreclient.mixin.GameRendererInvoker;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.texture.NativeImage;
@@ -99,7 +100,7 @@ public final class Grading {
 				if (dirty) upload();
 				// spectating a mob (creeper / spider view) keeps vanilla's effect
 				if (current == null) {
-					gr.setPostProcessor(EFFECT);
+					((GameRendererInvoker) gr).core$setPostProcessor(EFFECT);
 					// a shader that won't load would otherwise be retried every tick
 					if (gr.getPostProcessorId() == null && ++attempts >= 3) {
 						failed = true;

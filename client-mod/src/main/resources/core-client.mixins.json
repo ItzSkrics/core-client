@@ -11,7 +11,8 @@
     "FreelookMixin",
     "CameraMixin",
     "ClientWorldMixin",
-    "SimpleOptionAccessor"
+    "SimpleOptionAccessor",
+    "GameRendererInvoker"
   ],
   "injectors": {
     "defaultRequire": 1
