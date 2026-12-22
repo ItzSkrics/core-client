@@ -87,31 +87,27 @@ jobs:
           npm version ${{ env.VERSION }} --no-git-tag-version --allow-same-version
           npm install
 
-      - name: Build installer and publish release
-        if: steps.target.outputs.token != 'none'
+      - name: Build installer
         working-directory: launcher
         shell: bash
-        env:
-          GH_TOKEN: ${{ steps.target.outputs.token == 'builtin' && secrets.GITHUB_TOKEN || secrets.RELEASES_TOKEN }}
-        run: npx electron-builder --win --publish always
+        run: npx electron-builder --win --publish never
 
-      - name: Attach the client mod and notes to the release
-        if: steps.target.outputs.token != 'none'
+      # One step creates the release with every file at once: installer, the update
+      # manifest (latest.yml) the launcher reads, the blockmap, and the client mod jar.
+      - name: Publish release
         shell: bash
         env:
           GH_TOKEN: ${{ steps.target.outputs.token == 'builtin' && secrets.GITHUB_TOKEN || secrets.RELEASES_TOKEN }}
         run: |
           R=${{ github.repository_owner }}/${{ steps.target.outputs.repo }}
-          gh release upload "v${{ env.VERSION }}" launcher/mods/core-client-${{ env.VERSION }}.jar --clobber --repo "$R"
-          gh release edit "v${{ env.VERSION }}" --repo "$R" --notes "$(git log -1 --pretty=%B)"
-
-      - name: Build installer only (updates not set up yet)
-        if: steps.target.outputs.token == 'none'
-        working-directory: launcher
-        shell: bash
-        run: |
-          echo "::warning::Not published. Make this repo public, or add RELEASES_TOKEN (see README), to turn on auto-updates."
-          npx electron-builder --win --publish never
+          TAG="v${{ env.VERSION }}"
+          TARGET=""
+          if [ "${{ steps.target.outputs.token }}" = "builtin" ]; then TARGET="--target ${{ github.sha }}"; fi
+          gh release delete "$TAG" --repo "$R" --yes --cleanup-tag 2>/dev/null || true
+          FILES=$(ls launcher/dist/*.exe launcher/dist/*.blockmap launcher/dist/latest.yml launcher/mods/core-client-*.jar 2>/dev/null)
+          echo "Uploading: $FILES"
+          gh release create "$TAG" --repo "$R" $TARGET --title "Core Client ${{ env.VERSION }}" \
+            --notes "$(git log -1 --pretty=%B)" --latest $FILES
 
       - uses: actions/upload-artifact@v4
         with:
