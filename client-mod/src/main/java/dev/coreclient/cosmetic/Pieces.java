@@ -93,22 +93,78 @@ final class Pieces {
 	// ---------------- back ----------------
 
 	/** One wing in its own space: spans outward along +x (mirrored by side), hangs along +y. */
+	/**
+	 * Feathered wing, built in 3D so it reads from every angle (above, behind, the side):
+	 * a bent bone (shoulder, elbow, tip) rising above the head, eleven solid flight feathers
+	 * that fan out and grow towards the tip, each fading into the accent, and a row of short
+	 * covert feathers layered on top. x grows outwards (side = -1 left, 1 right), y down, z back.
+	 */
 	static void wing(int side) {
 		int top = Palette.primary(), bottom = Palette.secondary(), edge = Palette.accent();
-		float sx = side;
-		// bone along the top edge
-		Geo.box(Math.min(0, sx * 12.5f), -1.2f, -0.35f, Math.max(0, sx * 12.5f), 0.2f, 0.35f, Palette.shade(top, 0.9f));
-		// feathers: longer towards the middle, layered
-		float[] len = {7f, 9.5f, 11f, 10f, 8f};
-		for (int j = 0; j < len.length; j++) {
-			float x0 = sx * (j * 2.4f + 0.6f), x1 = sx * (j * 2.4f + 3.4f);
-			float l = len[j];
-			int col = Palette.mix(top, bottom, j / 4f);
-			int tipCol = Palette.mix(col, edge, 0.55f);
-			float z = 0.05f * j;
-			Geo.quad2(x0, 0f, z, x1, 0f, z, x1 + sx * 0.6f, l * 0.75f, z, x0 + sx * 0.4f, l * 0.75f, z, col);
-			Geo.quad2(x0 + sx * 0.4f, l * 0.75f, z, x1 + sx * 0.6f, l * 0.75f, z, x1 + sx * 0.2f, l, z, x0 + sx * 0.9f, l, z, tipCol);
+		float s = side;
+		float[][] pts = {{0f, 0f, 0f}, {s * 5.5f, -3.4f, 0.6f}, {s * 10.5f, -9.0f, 1.8f}};
+		for (int i = 0; i < 2; i++) {
+			float[] a = pts[i], b = pts[i + 1];
+			obox(a[0], a[1] - 0.7f, a[2] - 0.55f, b[0] - a[0], b[1] - a[1], b[2] - a[2], 0f, 1.4f, 0f, 0f, 0f, 1.1f, Palette.shade(top, 0.85f));
 		}
+		float[] lens = {8.0f, 8.6f, 9.4f, 10.4f, 11.6f, 12.8f, 13.8f, 14.4f, 14.2f, 13.2f, 11.4f};
+		int n = lens.length;
+		for (int i = 0; i < n; i++) {
+			float u = i / (float) (n - 1);
+			int seg = u < 0.48f ? 0 : 1;
+			float k = seg == 0 ? u / 0.48f : (u - 0.48f) / 0.52f;
+			float[] a = pts[seg], b = pts[seg + 1];
+			float px = a[0] + (b[0] - a[0]) * k, py = a[1] + (b[1] - a[1]) * k + 0.5f, pz = a[2] + (b[2] - a[2]) * k;
+			// hang straight down near the body, fan outwards towards the tip
+			float phi = 0.04f + 0.5f * (float) Math.pow(u, 1.4);
+			float[] d = norm(s * (float) Math.sin(phi), (float) Math.cos(phi), 0.22f + 0.18f * u);
+			float[] e = norm(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+			int col = Palette.mix(top, bottom, 0.25f + 0.6f * u);
+			int tip = Palette.mix(col, edge, 0.6f);
+			feather(px, py, pz + i * 0.06f, d, e, lens[i], 2.35f, 0.55f, col, tip);
+			if (i < n - 1) {
+				int cc = Palette.shade(top, 1.12f);
+				feather(px, py - 0.3f, pz + 0.62f + i * 0.06f, d, e, lens[i] * 0.4f, 2.6f, 0.5f, cc, Palette.mix(cc, col, 0.5f));
+			}
+		}
+	}
+
+	/** One two-tone feather hanging from (x, y, z) along d, as wide as w along e, t thick. */
+	private static void feather(float x, float y, float z, float[] d, float[] e, float len, float w, float t, int col, int tip) {
+		float[] n = norm(d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]);
+		float ox = x - e[0] * w / 2f, oy = y - e[1] * w / 2f, oz = z - e[2] * w / 2f;
+		float l1 = len * 0.68f, l2 = len - l1;
+		obox(ox, oy, oz, d[0] * l1, d[1] * l1, d[2] * l1, e[0] * w, e[1] * w, e[2] * w, n[0] * t, n[1] * t, n[2] * t, col);
+		// the tip narrows a little
+		float w2 = w * 0.8f;
+		float sx = ox + d[0] * l1 + e[0] * (w - w2) / 2f, sy = oy + d[1] * l1 + e[1] * (w - w2) / 2f, sz = oz + d[2] * l1 + e[2] * (w - w2) / 2f;
+		obox(sx, sy, sz, d[0] * l2, d[1] * l2, d[2] * l2, e[0] * w2, e[1] * w2, e[2] * w2, n[0] * t, n[1] * t, n[2] * t, tip);
+	}
+
+	private static float[] norm(float x, float y, float z) {
+		float l = (float) Math.sqrt(x * x + y * y + z * z);
+		if (l < 1e-6f) l = 1f;
+		return new float[]{x / l, y / l, z / l};
+	}
+
+	/** A box at any angle: corner o, edges a (length), b (width) and c (thickness). Two-sided faces. */
+	private static void obox(float ox, float oy, float oz, float ax, float ay, float az, float bx, float by, float bz,
+							 float cx, float cy, float cz, int col) {
+		int side = Palette.shade(col, 0.82f), end = Palette.shade(col, 0.7f), back = Palette.shade(col, 1.08f);
+		float[][] p = new float[8][];
+		for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) for (int k = 0; k < 2; k++) {
+			p[i * 4 + j * 2 + k] = new float[]{ox + ax * i + bx * j + cx * k, oy + ay * i + by * j + cy * k, oz + az * i + bz * j + cz * k};
+		}
+		face(p[0], p[4], p[6], p[2], col);   // k = 0
+		face(p[1], p[5], p[7], p[3], back);  // k = 1
+		face(p[0], p[4], p[5], p[1], side);  // j = 0
+		face(p[2], p[6], p[7], p[3], side);  // j = 1
+		face(p[0], p[2], p[3], p[1], end);   // i = 0
+		face(p[4], p[6], p[7], p[5], end);   // i = 1
+	}
+
+	private static void face(float[] a, float[] b, float[] c, float[] d, int col) {
+		Geo.quad2(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2], col);
 	}
 
 	/** Cape hanging from the shoulders (z = 0 is its inner face, +z is the outside). */

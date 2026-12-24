@@ -140,10 +140,9 @@ public class CosmeticsFeature extends FeatureRenderer<PlayerEntityRenderState, P
 		float flap = 0.22f * (float) Math.sin(t * (3f + moving * 5f)) + 0.15f * Math.min(1f, moving);
 		for (int side = -1; side <= 1; side += 2) {
 			m.push();
-			m.translate(side * 1.2f, 1.5f, 2.3f);
-			m.multiply(RotationAxis.POSITIVE_Y.rotation(side * (0.5f + flap)));
-			m.multiply(RotationAxis.POSITIVE_Z.rotation(side * -0.55f)); // lift the tips above the shoulders
-			m.scale(1.3f, 1.3f, 1.3f);
+			m.translate(side * 1.5f, 1.6f, 2.4f);
+			m.multiply(RotationAxis.POSITIVE_Y.rotation(side * (0.4f + flap)));
+			m.multiply(RotationAxis.POSITIVE_X.rotation(0.32f)); // lean back so the feathers show from above too
 			final int s = side;
 			draw(m, q, light, false, () -> Pieces.wing(s));
 			m.pop();
@@ -164,8 +163,9 @@ public class CosmeticsFeature extends FeatureRenderer<PlayerEntityRenderState, P
 		for (int side = -1; side <= 1; side += 2) {
 			m.push();
 			m.translate(side * 1.4f, 2.0f, 2.3f);
-			m.multiply(RotationAxis.POSITIVE_Y.rotation(side * (0.55f + beat)));
+			m.multiply(RotationAxis.POSITIVE_Y.rotation(side * (0.45f + beat)));
 			m.multiply(RotationAxis.POSITIVE_Z.rotation(side * -0.35f));
+			m.multiply(RotationAxis.POSITIVE_X.rotation(0.38f)); // lean back so the membrane shows from above too
 			m.scale(1.25f, 1.25f, 1.25f);
 			final int s = side;
 			draw(m, q, light, false, () -> Pieces.dragonWing(s));
@@ -179,6 +179,7 @@ public class CosmeticsFeature extends FeatureRenderer<PlayerEntityRenderState, P
 			m.push();
 			m.translate(side * 0.6f, 3.5f, 2.4f);
 			m.multiply(RotationAxis.POSITIVE_Y.rotation(side * flap));
+			m.multiply(RotationAxis.POSITIVE_X.rotation(0.35f)); // lean back so the wings show from above too
 			final int s = side;
 			draw(m, q, light, false, () -> Pieces.butterflyWing(s));
 			m.pop();
