@@ -164,7 +164,44 @@
     } catch (_) {}
     burst();
   }
+  // ---------- your cape picture ----------
+  // Lays the 10:16 picture out like a Minecraft cape texture (64 x 32, here 16x bigger).
+  function capeCanvas(img) {
+    const S = 16, c = document.createElement('canvas');
+    c.width = 64 * S; c.height = 32 * S;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    // average colour for the edges
+    const t = document.createElement('canvas'); t.width = t.height = 1;
+    const tg = t.getContext('2d'); tg.drawImage(img, 0, 0, 1, 1);
+    const [r, gg, b] = tg.getImageData(0, 0, 1, 1).data;
+    g.fillStyle = `rgb(${Math.round(r * 0.7)}, ${Math.round(gg * 0.7)}, ${Math.round(b * 0.7)})`;
+    g.fillRect(0, 0, 22 * S, 17 * S);
+    g.drawImage(img, 1 * S, 1 * S, 10 * S, 16 * S);        // outside (seen from behind)
+    g.drawImage(img, 12 * S, 1 * S, 10 * S, 16 * S);       // inside, darker
+    g.fillStyle = 'rgba(8,9,12,0.6)';
+    g.fillRect(12 * S, 1 * S, 10 * S, 16 * S);
+    return c;
+  }
+  async function loadCape() {
+    let c = null;
+    try { c = window.coreApi && window.coreApi.cape && (await window.coreApi.cape.get()); } catch (_) {}
+    try {
+      if (c && c.on && c.image) {
+        const img = new Image();
+        img.src = c.image;
+        await img.decode();
+        await viewer.loadCape(capeCanvas(img));
+      } else {
+        viewer.loadCape(null);
+      }
+    } catch (_) {}
+  }
+  loadCape();
+
   if (window.coreApi && window.coreApi.on) {
+    window.coreApi.on('cape-changed', () => { loadCape(); burst(); });
     window.coreApi.on('skin-changed', () => reloadSkin());
     window.coreApi.on('account', () => reloadSkin());
   }

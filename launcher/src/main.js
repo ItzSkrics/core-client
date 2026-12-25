@@ -1,7 +1,7 @@
 // Core Launcher: Electron main process.
 // Cache compiled JS between runs for a faster start (Node 22+).
 try { require('module').enableCompileCache?.(); } catch { /* older runtime */ }
-const { app, BrowserWindow, ipcMain, shell, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, safeStorage, dialog, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -375,6 +375,54 @@ function syncThemeToGame(settings) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
 }
+
+// ---------- image cape ----------
+// The picture is cropped to the cape's 10:16 shape and saved where the mod looks for it.
+const capeFile = () => path.join(ROOT, 'core-client', 'cape.png');
+const gameCfgFile = () => path.join(ROOT, 'config', 'core-client.json');
+function readGameCfg() {
+  try { return JSON.parse(fs.readFileSync(gameCfgFile(), 'utf8')); } catch { return {}; }
+}
+function writeGameCfg(cfg) {
+  fs.mkdirSync(path.dirname(gameCfgFile()), { recursive: true });
+  fs.writeFileSync(gameCfgFile(), JSON.stringify(cfg, null, 2));
+}
+function capeState() {
+  let image = null;
+  try { image = 'data:image/png;base64,' + fs.readFileSync(capeFile()).toString('base64'); } catch { /* none yet */ }
+  return { image, on: !!image && readGameCfg().cosBack === 'IMAGE_CAPE', gameRunning };
+}
+ipcMain.handle('cape-get', async () => capeState());
+ipcMain.handle('cape-pick', async () => {
+  const res = await dialog.showOpenDialog(win, {
+    title: 'Choose a picture for your cape',
+    filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg'] }],
+    properties: ['openFile'],
+  });
+  if (res.canceled || !res.filePaths.length) return { ...capeState(), canceled: true };
+  const img = nativeImage.createFromPath(res.filePaths[0]);
+  if (img.isEmpty()) throw new Error("That picture couldn't be read. Try a PNG or JPG.");
+  const { width: w, height: h } = img.getSize();
+  // "cover": the biggest 10:16 window in the middle of the picture
+  let cw = w, ch = h;
+  if (w / h > 10 / 16) cw = Math.round(h * 10 / 16); else ch = Math.round(w * 16 / 10);
+  const crop = img.crop({ x: Math.floor((w - cw) / 2), y: Math.floor((h - ch) / 2), width: Math.max(1, cw), height: Math.max(1, ch) });
+  const out = crop.resize({ width: 240, height: 384, quality: 'best' });
+  fs.mkdirSync(path.dirname(capeFile()), { recursive: true });
+  fs.writeFileSync(capeFile(), out.toPNG());
+  const cfg = readGameCfg();
+  cfg.cosBack = 'IMAGE_CAPE';
+  writeGameCfg(cfg);
+  send('cape-changed');
+  return capeState();
+});
+ipcMain.handle('cape-remove', async () => {
+  fs.rmSync(capeFile(), { force: true });
+  const cfg = readGameCfg();
+  if (cfg.cosBack === 'IMAGE_CAPE') { cfg.cosBack = 'CAPE'; writeGameCfg(cfg); }
+  send('cape-changed');
+  return capeState();
+});
 
 ipcMain.handle('open-folder', async () => {
   fs.mkdirSync(ROOT, { recursive: true });

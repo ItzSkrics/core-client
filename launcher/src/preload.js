@@ -21,9 +21,14 @@ contextBridge.exposeInMainWorld('coreApi', {
   checkUpdate: () => ipcRenderer.invoke('check-update'),
   refreshPalette: () => ipcRenderer.invoke('refresh-palette'),
   skin: () => ipcRenderer.invoke('skin'),
+  cape: {
+    get: () => ipcRenderer.invoke('cape-get'),
+    pick: () => ipcRenderer.invoke('cape-pick'),
+    remove: () => ipcRenderer.invoke('cape-remove'),
+  },
   window: (action) => ipcRenderer.send('window', action),
   on: (channel, fn) => {
-    if (['log', 'progress', 'state', 'update', 'palette', 'account', 'account-error', 'skin-changed'].includes(channel)) {
+    if (['log', 'progress', 'state', 'update', 'palette', 'account', 'account-error', 'skin-changed', 'cape-changed'].includes(channel)) {
       ipcRenderer.on(channel, (_e, payload) => fn(payload));
     }
   },

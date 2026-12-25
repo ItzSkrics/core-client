@@ -222,6 +222,32 @@ function showPage(name) {
 }
 document.querySelectorAll('.nav-item').forEach((b) => (b.onclick = () => showPage(b.dataset.page)));
 $('btn-folder').onclick = () => api.openFolder();
+
+// ---------- image cape ----------
+function renderCape(c) {
+  if (!c) return;
+  $('cape-img').hidden = !c.image;
+  if (c.image) $('cape-img').src = c.image;
+  $('cape-empty').hidden = !!c.image;
+  $('btn-cape').textContent = c.image ? 'Change image' : 'Choose image';
+  $('btn-cape-remove').hidden = !c.image;
+}
+async function refreshCape() {
+  try { renderCape(await api.cape.get()); } catch (_) {}
+}
+$('btn-cape').onclick = async () => {
+  try {
+    const c = await api.cape.pick();
+    renderCape(c);
+    if (!c.canceled) toast(c.gameRunning ? 'Cape updated. If it doesn\u2019t show, pick Image cape in the Wardrobe.' : 'Cape set. You\u2019ll wear it in game.');
+  } catch (err) {
+    toast(String(err && err.message ? err.message : err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
+  }
+};
+$('btn-cape-remove').onclick = async () => {
+  try { renderCape(await api.cape.remove()); toast('Cape picture removed.'); } catch (_) {}
+};
+refreshCape();
 $('btn-console').onclick = () => { $('console').hidden = false; };
 $('btn-console-close').onclick = () => ($('console').hidden = true);
 

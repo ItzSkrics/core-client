@@ -69,6 +69,7 @@ public class WardrobeScreen extends UiScreen {
 		py = (this.height - ph) / 2;
 		stageW = Math.round(pw * 0.42f);
 		add(UiButton.of(px + pw - 72, py + ph - 26, 62, 18, "Done", this::close).primary());
+		add(UiButton.of(px + (stageW - 84) / 2, py + ph - 26, 84, 18, "Cape picture\u2026", dev.coreclient.cosmetic.ImageCape::pick));
 		layoutCards();
 	}
 
@@ -234,7 +235,8 @@ public class WardrobeScreen extends UiScreen {
 
 		// footer: what the hovered/equipped item is
 		String info;
-		if (hovered instanceof Cosmetic c) info = c.desc;
+		if (hovered == Cosmetic.IMAGE_CAPE) info = dev.coreclient.cosmetic.ImageCape.hasImage() ? "Your picture as a cape \u00B7 \"Cape picture\u2026\" to change it" : "Click to choose a picture for your cape";
+		else if (hovered instanceof Cosmetic c) info = c.desc;
 		else if (hovered instanceof Emote e) info = (e.loop ? "Click: play (loops)" : "Click: play") + "  \u00B7  Right-click: " + (Favorites.has(e) ? "unstar" : "\u2605");
 		else if (hovered instanceof Cosmetic.Slot) info = "Take off whatever is in this slot";
 		else if (tab == Tab.TRAIL) info = "Trails show at your feet while you walk";
@@ -346,7 +348,8 @@ public class WardrobeScreen extends UiScreen {
 			if (inside(cardRects.get(i), mouseX, mouseY)) {
 				Object item = cardItems.get(i);
 				lastInput = System.nanoTime();
-				if (item instanceof Cosmetic c) Cosmetics.toggle(c);
+				if (item == Cosmetic.IMAGE_CAPE && !dev.coreclient.cosmetic.ImageCape.hasImage()) dev.coreclient.cosmetic.ImageCape.pick();
+				else if (item instanceof Cosmetic c) Cosmetics.toggle(c);
 				else if (item instanceof Cosmetic.Slot s) Cosmetics.set(s, null);
 				else if (item instanceof Emote e) {
 					yaw = 200f; // turn to face the camera

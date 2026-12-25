@@ -8,7 +8,7 @@ ORDER = ['NONE', 'HALO', 'CROWN', 'HORNS', 'EARS', 'HEADBAND', 'TOP_HAT', 'WIZAR
          'BUNNY_EARS', 'HEADPHONES', 'VISOR', 'PROPELLER',
          'WINGS', 'CAPE', 'BACKPACK', 'DRAGON_WINGS', 'BUTTERFLY', 'SWORD', 'JETPACK', 'DEVIL_TAIL', 'FOX_TAIL',
          'ORBIT', 'CRYSTALS', 'GYRO', 'ORBS', 'PET',
-         'SPARKLE', 'EMBERS', 'FLAMES', 'HEARTS', 'NOTES', 'SNOW', 'SOUL_FIRE', 'RUNES']
+         'SPARKLE', 'EMBERS', 'FLAMES', 'HEARTS', 'NOTES', 'SNOW', 'SOUL_FIRE', 'RUNES', 'IMAGE_CAPE']
 W = 64
 s = cairo.ImageSurface(cairo.FORMAT_ARGB32, W * len(ORDER), W); c = cairo.Context(s)
 c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_join(cairo.LINE_JOIN_ROUND)
@@ -132,6 +132,13 @@ def RUNES():
     c.set_line_width(3)
     for (x, y) in ((20, 18), (42, 22), (28, 42), (46, 44)):
         c.move_to(x - 5, y - 6); c.line_to(x + 5, y - 6); c.move_to(x, y - 6); c.line_to(x, y + 6); c.move_to(x - 5, y + 2); c.line_to(x + 4, y + 6); c.stroke()
+def IMAGE_CAPE():
+    # cape with a little picture (sun and hills) cut out of it
+    poly([(22, 12), (42, 12), (46, 52), (18, 52)])
+    def pic():
+        c.arc(37, 24, 3.5, 0, 2 * math.pi); c.fill()
+        c.move_to(22, 44); c.line_to(29, 31); c.line_to(34, 38); c.line_to(38, 33); c.line_to(44, 44); c.close_path(); c.fill()
+    hole(pic)
 
 for i, name in enumerate(ORDER):
     c.save(); c.translate(i * W, 0); white(); globals()[name](); c.restore()

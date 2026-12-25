@@ -40,6 +40,21 @@ final class Geo {
 		v(dx, dy, dz, argb, 1, 0, nx, ny, nz);
 	}
 
+	/** One textured quad: corners a-b-c-d with texture coords (au,av) ... (du,dv). */
+	static void quadUV(float ax, float ay, float az, float au, float av,
+					   float bx, float by, float bz, float bu, float bv,
+					   float cx, float cy, float cz, float cu, float cv,
+					   float dx, float dy, float dz, float du, float dv, int argb) {
+		float ux = bx - ax, uy = by - ay, uz = bz - az, wx = dx - ax, wy = dy - ay, wz = dz - az;
+		float nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+		float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+		if (len > 1e-6f) { nx /= len; ny /= len; nz /= len; }
+		v(ax, ay, az, argb, au, av, nx, ny, nz);
+		v(bx, by, bz, argb, bu, bv, nx, ny, nz);
+		v(cx, cy, cz, argb, cu, cv, nx, ny, nz);
+		v(dx, dy, dz, argb, du, dv, nx, ny, nz);
+	}
+
 	/** Flat shape visible from both sides (wings, capes). */
 	static void quad2(float ax, float ay, float az, float bx, float by, float bz,
 					  float cx, float cy, float cz, float dx, float dy, float dz, int argb) {

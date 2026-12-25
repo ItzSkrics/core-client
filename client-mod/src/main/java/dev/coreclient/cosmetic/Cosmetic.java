@@ -43,7 +43,9 @@ public enum Cosmetic {
 	NOTES(Slot.TRAIL, "Music notes", "Notes in every colour"),
 	SNOW(Slot.TRAIL, "Snow", "Snowflakes drift behind you"),
 	SOUL_FIRE(Slot.TRAIL, "Soul fire", "Blue soul flames"),
-	RUNES(Slot.TRAIL, "Enchant runes", "Glyphs swirl up from your feet");
+	RUNES(Slot.TRAIL, "Enchant runes", "Glyphs swirl up from your feet"),
+	// back, added later (kept last so the icon sheet order stays the same)
+	IMAGE_CAPE(Slot.BACK, "Image cape", "Any picture as your cape");
 
 	public enum Slot {
 		HEAD("Head"), BACK("Back"), AURA("Aura"), TRAIL("Trail");

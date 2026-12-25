@@ -82,6 +82,7 @@ public class CosmeticsFeature extends FeatureRenderer<PlayerEntityRenderState, P
 			else switch (back) {
 				case WINGS -> wings(matrices, queue, light, t, state.limbSwingAmplitude);
 				case CAPE -> cape(matrices, queue, light, t, state.limbSwingAmplitude, state.sneaking);
+				case IMAGE_CAPE -> imageCape(matrices, queue, light, t, state.limbSwingAmplitude, state.sneaking);
 				case BACKPACK -> draw(matrices, queue, light, false, Pieces::backpack);
 				case DRAGON_WINGS -> dragonWings(matrices, queue, light, t, state.limbSwingAmplitude);
 				case BUTTERFLY -> butterfly(matrices, queue, light, t);
@@ -155,6 +156,37 @@ public class CosmeticsFeature extends FeatureRenderer<PlayerEntityRenderState, P
 		float swing = 0.08f + 0.75f * Math.min(1f, moving) + 0.035f * (float) Math.sin(t * 2f) + (sneaking ? 0.35f : 0f);
 		m.multiply(RotationAxis.POSITIVE_X.rotation(swing));
 		draw(m, q, light, false, Pieces::cape);
+		m.pop();
+	}
+
+	private static RenderLayer imageLayer;
+
+	/** Your own picture as a cape: the picture outside, a darker copy inside, coloured edges. */
+	private static void imageCape(MatrixStack m, OrderedRenderCommandQueue q, int light, float t, float moving, boolean sneaking) {
+		Identifier tex = ImageCape.texture();
+		if (tex == null) { // no picture chosen yet: the normal cape
+			cape(m, q, light, t, moving, sneaking);
+			return;
+		}
+		if (imageLayer == null) imageLayer = RenderLayers.entityTranslucent(tex);
+		m.push();
+		m.translate(0f, 0.2f, 2.15f);
+		float swing = 0.08f + 0.75f * Math.min(1f, moving) + 0.035f * (float) Math.sin(t * 2f) + (sneaking ? 0.35f : 0f);
+		m.multiply(RotationAxis.POSITIVE_X.rotation(swing));
+		q.submitCustom(m, imageLayer, (entry, consumer) -> {
+			Geo.begin(entry, consumer, light);
+			// outside (+z), seen from behind: the picture's left edge is on the viewer's left (+x)
+			Geo.quadUV(5f, 0f, 0.6f, 0f, 0f, -5f, 0f, 0.6f, 1f, 0f, -5f, 16f, 0.6f, 1f, 1f, 5f, 16f, 0.6f, 0f, 1f, 0xFFFFFFFF);
+			// inside, like the picture showing through the cloth
+			Geo.quadUV(-5f, 0f, 0f, 1f, 0f, 5f, 0f, 0f, 0f, 0f, 5f, 16f, 0f, 0f, 1f, -5f, 16f, 0f, 1f, 1f, 0xFF6A6A6A);
+		});
+		int e = ImageCape.edgeColor();
+		draw(m, q, light, false, () -> {
+			Geo.box(-5.2f, 0f, 0f, -5f, 16f, 0.6f, e);
+			Geo.box(5f, 0f, 0f, 5.2f, 16f, 0.6f, e);
+			Geo.box(-5.2f, 15.8f, 0f, 5.2f, 16f, 0.6f, e);
+			Geo.box(-5.2f, -0.2f, 0f, 5.2f, 0f, 0.6f, e);
+		});
 		m.pop();
 	}
 
