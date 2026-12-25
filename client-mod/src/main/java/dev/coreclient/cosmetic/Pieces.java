@@ -97,15 +97,15 @@ final class Pieces {
 	 * Feathered wing, built in 3D so it reads from every angle (above, behind, the side):
 	 * a bent bone (shoulder, elbow, tip) rising above the head, eleven solid flight feathers
 	 * that fan out and grow towards the tip, each fading into the accent, and a row of short
-	 * covert feathers layered on top. x grows outwards (side = -1 left, 1 right), y down, z back.
+	 * covert feathers layered on top. x grows outwards (side = -1 left, 1 right), y down, -z away from the body.
 	 */
 	static void wing(int side) {
 		int top = Palette.primary(), bottom = Palette.secondary(), edge = Palette.accent();
 		float s = side;
-		float[][] pts = {{0f, 0f, 0f}, {s * 5.5f, -3.4f, 0.6f}, {s * 10.5f, -9.0f, 1.8f}};
+		float[][] pts = {{0f, 0f, 0f}, {s * 5.5f, -3.4f, -0.6f}, {s * 10.5f, -9.0f, -1.8f}};
 		for (int i = 0; i < 2; i++) {
 			float[] a = pts[i], b = pts[i + 1];
-			obox(a[0], a[1] - 0.7f, a[2] - 0.55f, b[0] - a[0], b[1] - a[1], b[2] - a[2], 0f, 1.4f, 0f, 0f, 0f, 1.1f, Palette.shade(top, 0.85f));
+			obox(a[0], a[1] - 0.7f, a[2] + 0.55f, b[0] - a[0], b[1] - a[1], b[2] - a[2], 0f, 1.4f, 0f, 0f, 0f, -1.1f, Palette.shade(top, 0.85f));
 		}
 		float[] lens = {8.0f, 8.6f, 9.4f, 10.4f, 11.6f, 12.8f, 13.8f, 14.4f, 14.2f, 13.2f, 11.4f};
 		int n = lens.length;
@@ -117,14 +117,14 @@ final class Pieces {
 			float px = a[0] + (b[0] - a[0]) * k, py = a[1] + (b[1] - a[1]) * k + 0.5f, pz = a[2] + (b[2] - a[2]) * k;
 			// hang straight down near the body, fan outwards towards the tip
 			float phi = 0.04f + 0.5f * (float) Math.pow(u, 1.4);
-			float[] d = norm(s * (float) Math.sin(phi), (float) Math.cos(phi), 0.22f + 0.18f * u);
+			float[] d = norm(s * (float) Math.sin(phi), (float) Math.cos(phi), -(0.22f + 0.18f * u));
 			float[] e = norm(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
 			int col = Palette.mix(top, bottom, 0.25f + 0.6f * u);
 			int tip = Palette.mix(col, edge, 0.6f);
-			feather(px, py, pz + i * 0.06f, d, e, lens[i], 2.35f, 0.55f, col, tip);
+			feather(px, py, pz - i * 0.06f, d, e, lens[i], 2.35f, 0.55f, col, tip);
 			if (i < n - 1) {
 				int cc = Palette.shade(top, 1.12f);
-				feather(px, py - 0.3f, pz + 0.62f + i * 0.06f, d, e, lens[i] * 0.4f, 2.6f, 0.5f, cc, Palette.mix(cc, col, 0.5f));
+				feather(px, py - 0.3f, pz - 0.62f - i * 0.06f, d, e, lens[i] * 0.4f, 2.6f, 0.5f, cc, Palette.mix(cc, col, 0.5f));
 			}
 		}
 	}
