@@ -153,6 +153,20 @@
     }
   }
   loadSkin();
-  if (window.coreApi && window.coreApi.on) window.coreApi.on('account', () => loadSkin());
+
+  // sign in / out: swap the skin without replaying the entrance
+  async function reloadSkin() {
+    let url = null;
+    try { url = window.coreApi && (await window.coreApi.skin()); } catch (_) {}
+    try {
+      if (url) await viewer.loadSkin(url, { model: 'auto-detect' });
+      else viewer.resetSkin();
+    } catch (_) {}
+    burst();
+  }
+  if (window.coreApi && window.coreApi.on) {
+    window.coreApi.on('skin-changed', () => reloadSkin());
+    window.coreApi.on('account', () => reloadSkin());
+  }
   updatePaused();
 })();

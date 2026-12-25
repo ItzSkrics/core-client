@@ -50,6 +50,9 @@ const modrinth = new Modrinth({
   },
 });
 let account = null; // { name, uuid, mclc } for the signed-in player
+// resolves once the saved login has been restored (or there was none), so the 3D player can wait for it
+let markAccountReady;
+const accountReady = new Promise((resolve) => { markAccountReady = resolve; });
 let gameRunning = false;
 
 // ---------- settings & account storage ----------
@@ -107,6 +110,7 @@ async function finishLogin(xbox) {
   saveRefreshToken(xbox.save());
   account = { name: mc.profile.name, uuid: mc.profile.id, mclc: mc.mclc() };
   refreshSkinPalette();
+  send('skin-changed');
   return publicAccount();
 }
 function publicAccount() {
@@ -228,7 +232,7 @@ ipcMain.handle('init', async () => {
     themes: THEMES,
     mcVersion: installer.MC_VERSION,
     version: app.getVersion(),
-    whatsNew: whatsNew(settings),
+    whatsNew: (markAccountReady(), whatsNew(settings)),
     restoreError,
     updateReady,
   };
@@ -276,6 +280,7 @@ ipcMain.handle('login', async () => {
 
 ipcMain.handle('logout', async () => {
   account = null;
+  send('skin-changed');
   fs.rmSync(ACCOUNT_FILE, { force: true });
   return true;
 });
@@ -309,17 +314,25 @@ async function fetchDataUrl(url) {
   return 'data:image/png;base64,' + Buffer.from(await res.arrayBuffer()).toString('base64');
 }
 ipcMain.handle('skin', async () => {
+  // the page asks straight away; wait for the saved login so we show your skin, not Steve
+  await Promise.race([accountReady, new Promise((r) => setTimeout(r, 15000))]);
   const id = account && account.uuid;
+  const name = account && account.name;
   const key = id || 'steve';
   if (skinCache.has(key)) return skinCache.get(key);
   let data = null;
   if (id) {
     try { data = await fetchDataUrl(await skinUrl(id)); } catch (_) {}
   }
+  // Mojang busy or down: look it up by your name instead
+  if (!data && name) {
+    try { data = await fetchDataUrl(`https://mc-heads.net/skin/${encodeURIComponent(name)}`); } catch (_) {}
+  }
   if (!data) {
     try { data = await fetchDataUrl(`https://mc-heads.net/skin/${id || 'MHF_Steve'}`); } catch (_) {}
   }
-  if (data) skinCache.set(key, data);
+  // only remember real results, so a hiccup doesn't stick until restart
+  if (data && id) skinCache.set(key, data);
   return data;
 });
 

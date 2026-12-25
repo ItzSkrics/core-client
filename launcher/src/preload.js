@@ -23,7 +23,7 @@ contextBridge.exposeInMainWorld('coreApi', {
   skin: () => ipcRenderer.invoke('skin'),
   window: (action) => ipcRenderer.send('window', action),
   on: (channel, fn) => {
-    if (['log', 'progress', 'state', 'update', 'palette', 'account', 'account-error'].includes(channel)) {
+    if (['log', 'progress', 'state', 'update', 'palette', 'account', 'account-error', 'skin-changed'].includes(channel)) {
       ipcRenderer.on(channel, (_e, payload) => fn(payload));
     }
   },
