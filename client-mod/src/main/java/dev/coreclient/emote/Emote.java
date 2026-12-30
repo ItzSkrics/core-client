@@ -555,6 +555,54 @@ public enum Emote {
 			p.elbows(1.55f, 1.55f);
 			p.head(0.35f + 0.03f * s(t * 2f), 0f, 0f);
 		}
+	},
+	TWERK("Twerk", 1.0f, true) {
+		@Override public void pose(Pose p, float t) {
+			// bent over, hands on the knees, hips bouncing fast with a little side-to-side
+			float k = smooth(clamp01(t / 0.35f));
+			float b = t * 4.4f, pop = Math.abs(s(PI * b)), side = s(PI * b * 0.5f);
+			p.drop(k * (2.9f + 0.85f * pop));
+			p.body(k * (0.88f - 0.1f * pop), 0.06f * side * k, 0.05f * side * k);
+			p.head(-0.72f * k + 0.05f * pop, 0f, -0.04f * side);
+			// arms hang to the knees from the leaning torso
+			p.rArm(-0.6f * k, 0.12f, 0.1f);
+			p.lArm(-0.6f * k, -0.12f, -0.1f);
+			p.elbows(0.35f * k, 0.35f * k);
+		}
+	},
+	ORANGE_SWING("Orange swing", 1.0f, true) {
+		@Override public void pose(Pose p, float t) {
+			// hop from foot to foot; the free leg kicks out bent while both arms scoop across to that side
+			float b = t * 2.2f, side = s(PI * b), beat = onBeat(b);
+			float r = Math.max(0f, side), l = Math.max(0f, -side);
+			// arms swing together in an arc: low across the body, up and out to the side
+			p.rArm(-0.35f - 0.55f * Math.abs(side), 0.45f * l, 0.2f + 1.25f * r);
+			p.lArm(-0.35f - 0.55f * Math.abs(side), -0.45f * r, -0.2f - 1.25f * l);
+			p.elbows(0.35f + 0.5f * l, 0.35f + 0.5f * r);
+			// the leg on the other side lifts, knee out
+			p.lLeg(-0.55f * r, 0f, -0.45f * r);
+			p.rLeg(-0.55f * l, 0f, 0.45f * l);
+			p.knees(0.25f + 1.15f * l, 0.25f + 1.15f * r);
+			p.drop(0.9f * beat - 0.55f * (1f - beat));
+			p.body(0.04f, 0.22f * side, -0.08f * side);
+			p.head(0.06f * beat, -0.15f * side, 0.06f * side);
+		}
+	},
+	BOUNCE("Bounce", 1.0f, true) {
+		@Override public void pose(Pose p, float t) {
+			// knees bounce on every beat, arms pump up in front one after the other, small steps
+			float b = t * 2.4f, beat = onBeat(b), sw = s(PI * b);
+			float r = Math.max(0f, sw), l = Math.max(0f, -sw);
+			p.drop(0.35f + 1.05f * beat);
+			p.rArm(-0.35f - 1.05f * r, -0.15f, 0.12f);
+			p.lArm(-0.35f - 1.05f * l, 0.15f, -0.12f);
+			p.elbows(1.45f - 0.5f * r, 1.45f - 0.5f * l);
+			p.body(-0.06f + 0.06f * beat, 0.13f * sw, 0.03f * sw);
+			p.head(0.1f * beat - 0.04f, -0.1f * sw, -0.04f * sw);
+			p.rLeg(-0.18f * r, 0f, 0.04f);
+			p.lLeg(-0.18f * l, 0f, -0.04f);
+			p.knees(0.45f * r, 0.45f * l);
+		}
 	};
 
 	static final float PI = (float) Math.PI, HALF_PI = PI / 2f, TAU = PI * 2f;

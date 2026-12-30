@@ -87,12 +87,20 @@ FIGURES.update({
     'SHUSH':      dict(arms=[[S, (42, 31), (34, 18)], [S, (22, 38)]], marks=[[(44, 9), (50, 7)], [(45, 14), (51, 14)]]),
     'PRAY':       dict(arms=[[S, (26, 32), (32, 24)], [S, (38, 32), (32, 24)]], marks=[[(25, 1), (27, 4)], [(39, 1), (37, 4)], [(32, -1), (32, 2)]]),
 })
+FIGURES.update({
+    'TWERK':        dict(sh=(22, 30), hip=(37, 39), head=(16, 26), arms=[[S, (27, 44)], [S, (31, 45)]],
+                         legs=[[H, (41, 48), (39, 58)], [H, (33, 49), (30, 58)]], marks=[[(46, 32), (50, 30)], [(47, 37), (52, 37)]]),
+    'ORANGE_SWING': dict(head=(31, 13), arms=[[S, (46, 11)], [S, (39, 26), (49, 16)]],
+                         legs=[[H, (27, 58)], [H, (42, 46), (47, 55)]]),
+    'BOUNCE':       dict(head=(32, 15), sh=(32, 24), hip=(32, 42), arms=[[S, (41, 23), (43, 12)], [S, (24, 32), (27, 26)]],
+                         legs=[[H, (27, 50), (26, 58)], [H, (37, 50), (38, 58)]]),
+})
 ORDER = ['WAVE', 'CLAP', 'CHEER', 'DAB', 'FACEPALM', 'POINT', 'SHRUG', 'DANCE',
          'BOW', 'SALUTE', 'THUMBS_UP', 'LAUGH', 'CRY', 'ANGRY', 'THINK', 'CALL_ME', 'FLEX', 'ROBOT',
          'WAVE_BOTH', 'JUMPING_JACKS', 'RUNNING_MAN', 'FLOSS', 'HEADBANG', 'SWAY', 'DISCO', 'ZOMBIE',
          'CHICKEN', 'SWIM', 'MEDITATE', 'SLEEP', 'CONDUCTOR', 'AIR_GUITAR', 'DRUMS', 'HELICOPTER', 'BOXING',
          'KARATE', 'T_POSE', 'GRIDDY', 'WIGGLE', 'BLOW_KISS', 'HEART', 'BECKON', 'NO', 'YES', 'STRETCH',
-         'YAWN', 'HERO', 'PEACE', 'SHUSH', 'PRAY']
+         'YAWN', 'HERO', 'PEACE', 'SHUSH', 'PRAY', 'TWERK', 'ORANGE_SWING', 'BOUNCE']
 W = 64
 surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W * len(ORDER), W); c = cairo.Context(surf)
 c.set_source_rgba(1, 1, 1, 1); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_join(cairo.LINE_JOIN_ROUND)
